@@ -3254,6 +3254,183 @@ html body[data-theme="dark"] #tab-calendario .fixture-crest-watermark {
   }
 }
 
+
+
+/* Copa independiente de Segunda: menú accesible en escritorio y móvil. */
+.liga-segunda-nav{position:relative;display:flex;align-items:stretch;z-index:1100}
+.liga-segunda-nav>.btn-div{height:100%;white-space:nowrap}
+.liga-segunda-chevron{font-size:1.05em;margin-left:5px;display:inline-block;transition:transform .2s ease}
+.liga-segunda-menu{position:absolute;top:100%;left:0;min-width:225px;padding:7px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:0 0 12px 12px;box-shadow:0 14px 32px rgba(0,0,0,.23);display:none;flex-direction:column;gap:3px;z-index:1200}
+.liga-segunda-menu button{display:block;width:100%;background:transparent;color:var(--text-main);border:0;border-radius:8px;padding:12px 14px;font-weight:800;text-align:left;cursor:pointer}
+.liga-segunda-menu button:hover,.liga-segunda-menu button:focus-visible{background:var(--laliga-red);color:#fff}
+.liga-segunda-nav:hover .liga-segunda-menu,.liga-segunda-nav:focus-within .liga-segunda-menu{display:flex}
+.liga-segunda-nav:hover .liga-segunda-chevron,.liga-segunda-nav:focus-within .liga-segunda-chevron{transform:rotate(180deg)}
+#tab-copa-segunda{width:100%}
+#tab-copa-segunda .c2-card{max-width:100%;overflow:hidden}
+#tab-copa-segunda .c2-rounds{overflow-x:auto;padding:8px 2px 14px}
+#tab-copa-segunda .c2-tie.is-pending{min-height:114px;justify-content:center;background:rgba(19,21,28,.7);border-style:dashed}
+#tab-copa-segunda .c2-tie.is-pending small{font-size:.82rem}
+
+/* Copa de Segunda: diseño integrado al resto de La Liga.
+   Utiliza las mismas variables de modo claro/oscuro que las demás secciones. */
+#tab-copa-segunda { width: 100%; }
+#tab-copa-segunda .c2-card {
+    max-width: 100%;
+    overflow: hidden;
+    position: relative;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 0;
+    box-shadow: 0 4px 20px rgba(0,0,0,.04);
+    color: var(--text-main) !important;
+    padding: 24px;
+}
+#tab-copa-segunda .c2-card > * { position: relative; z-index: 1; }
+#tab-copa-segunda .c2-card .c2-header {
+    margin: -24px -24px 18px;
+    padding: 34px 32px 26px;
+    border-radius: 0;
+    background: #ff4b4b;
+    color: #fff;
+    border-bottom: none;
+}
+#tab-copa-segunda .c2-card .c2-header h3 {
+    color: #fff !important;
+    font-size: 2.05rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+}
+#tab-copa-segunda .c2-card .c2-status {
+    color: rgba(255,255,255,.9);
+    font-size: 1rem;
+}
+#tab-copa-segunda .c2-season-label {
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.28);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 16px;
+}
+#tab-copa-segunda .c2-header::after {
+    content: '';
+    display: block;
+    margin-top: 20px;
+    width: 100%;
+    height: 1px;
+    background: rgba(255,255,255,.26);
+}
+#tab-copa-segunda .c2-header > * { position: relative; z-index: 1; }
+@media (max-width: 700px) {
+    #tab-copa-segunda .c2-card .c2-header {
+        padding: 24px 18px 20px;
+        margin: -24px -24px 16px;
+    }
+    #tab-copa-segunda .c2-card .c2-header h3 { font-size: 1.55rem; }
+    #tab-copa-segunda .c2-status { font-size: .92rem; }
+}
+
+#tab-copa-segunda .c2-card h3,
+#tab-copa-segunda .c2-card h4 { color: var(--text-main) !important; }
+.c2-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 14px; margin-bottom: 18px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--border-color);
+}
+.c2-header h3 {
+    font-family: 'Outfit', sans-serif; font-size: 1.45rem;
+    font-weight: 900; margin: 0 0 6px; letter-spacing: .01em;
+}
+.c2-status { color: var(--text-muted); font-size: .88rem; line-height: 1.65; }
+.c2-season-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--laliga-red); background: var(--bg-subcard);
+    border: 1px solid var(--border-color); border-radius: 9px;
+    padding: 9px 12px; font-size: .73rem; font-weight: 800; letter-spacing: .04em;
+}
+.c2-btn {
+    border-radius: 9px; padding: 10px 14px;
+    border: 1px solid var(--laliga-red);
+    background: var(--laliga-red); color: #fff;
+    font-weight: 800; cursor: pointer;
+}
+.c2-btn:hover { background: var(--laliga-red-hover); }
+.c2-btn:disabled { opacity: .45; cursor: not-allowed; }
+.c2-btn-danger {
+    background: transparent; color: #ef4444;
+    border-color: rgba(239,68,68,.45);
+}
+.c2-btn-danger:hover { background: rgba(239,68,68,.12); }
+.c2-manage { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+.c2-qualifiers {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:10px; margin:18px 0 26px;
+}
+.c2-qualified {
+    display:flex; gap:10px; align-items:center; min-width:0;
+    background:var(--bg-subcard); border:1px solid var(--border-color);
+    border-radius:10px; padding:10px 12px; font-size:.84rem;
+    font-weight:700; color:var(--text-main);
+}
+.c2-qualified img {
+    height:27px; width:27px; object-fit:contain; border-radius:50%;
+}
+.c2-qualified span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tab-copa-segunda .c2-rounds {
+    display:grid; grid-template-columns:repeat(3,minmax(220px,1fr));
+    gap:20px; align-items:start; overflow-x:auto; padding:8px 2px 14px;
+}
+.c2-round { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.c2-round h4 {
+    margin:0 0 2px; padding:12px 10px;
+    text-align:center; font-family:'Outfit',sans-serif;
+    font-size:.94rem; font-weight:800;
+    background:var(--bg-subcard); border:1px solid var(--border-color);
+    border-radius:10px; border-bottom:3px solid var(--laliga-red);
+}
+.c2-tie {
+    background:var(--bg-card); border:1px solid var(--border-color);
+    border-radius:12px; padding:14px;
+    display:flex; flex-direction:column; gap:10px;
+    box-shadow:0 3px 12px rgba(0,0,0,.035);
+    color:var(--text-main);
+}
+#tab-copa-segunda .c2-tie.is-pending {
+    min-height:114px; justify-content:center;
+    background:var(--bg-subcard) !important;
+    border:1px dashed var(--border-color) !important;
+}
+#tab-copa-segunda .c2-tie.is-pending small { font-size:.82rem; }
+.c2-leg {
+    display:grid; grid-template-columns:minmax(0,1fr) 50px 50px;
+    gap:6px; align-items:center;
+}
+.c2-leg span { font-size:.78rem; color:var(--text-muted); }
+.c2-team {
+    font-size:.85rem; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; font-weight:700;
+}
+.c2-score {
+    width:50px !important; min-width:0 !important;
+    padding:7px 3px !important; text-align:center !important;
+    border:1px solid var(--border-color) !important;
+    border-radius:7px !important; background:var(--bg-subcard) !important;
+    color:var(--text-main) !important;
+}
+.c2-score:disabled { opacity:.65; }
+.c2-tie small { color:var(--text-muted); }
+.c2-tie select {
+    max-width:100%; padding:7px; border:1px solid var(--border-color);
+    border-radius:7px; background:var(--bg-card); color:var(--text-main);
+}
+.c2-winner { color:var(--accent-green); font-weight:800; font-size:.85rem; }
+@media(max-width:800px) {
+    #tab-copa-segunda .c2-rounds { grid-template-columns:1fr; }
+    .c2-qualifiers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #tab-copa-segunda .c2-card { padding:16px; }
+}
+@media(max-width:410px) {
+    .c2-qualifiers { grid-template-columns:1fr; }
+}
 </style>
 <style>
 /* Selector desplegable premium de Jornadas: conserva la lógica original */
@@ -6268,6 +6445,529 @@ html.liga-capturando-tema *::after {
 <style id="premios-bota-plata-trofeo-2026">
 #premios-panel-plata .premios-icon-plata {display:grid!important;place-items:center!important;width:54px!important;height:54px!important;flex:0 0 54px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
 #premios-panel-plata .premios-icon-plata img {display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;filter:drop-shadow(0 2px 5px rgba(192,200,218,.26))}
+
+/* Ajuste final: desplegable premium de Segunda, separado de la barra sin tapar la línea roja. */
+@media (min-width:1025px) {
+  html body .top-bar .liga-segunda-nav {
+    position:relative !important;
+    display:flex !important;
+    align-items:stretch !important;
+    overflow:visible !important;
+    isolation:isolate;
+    z-index:1300 !important;
+  }
+  html body .top-bar .liga-segunda-nav > #btn-div-2 {
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:8px !important;
+    width:100% !important;
+    height:100% !important;
+    padding-right:18px !important;
+  }
+  html body .top-bar .liga-segunda-chevron {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:17px;
+    height:17px;
+    margin:0;
+    font-family:Arial,sans-serif;
+    font-size:19px;
+    font-weight:600;
+    line-height:1;
+    color:inherit;
+    opacity:.72;
+    transition:transform .25s ease,opacity .25s ease;
+  }
+  html body .top-bar .liga-segunda-nav:hover .liga-segunda-chevron,
+  html body .top-bar .liga-segunda-nav:has(> #btn-div-2:focus-visible) .liga-segunda-chevron {
+    transform:rotate(180deg);
+    opacity:1;
+  }
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu {
+    position:absolute !important;
+    top:100% !important;
+    left:0 !important;
+    right:auto !important;
+    width:302px !important;
+    min-width:302px !important;
+    max-width:none !important;
+    display:flex !important;
+    flex-direction:column !important;
+    gap:0 !important;
+    padding:10px !important;
+    border-radius:0 0 16px 16px !important;
+    background:var(--bg-card) !important;
+    border:1px solid var(--border-color) !important;
+    box-shadow:0 20px 50px rgba(0,0,0,.23),0 5px 15px rgba(0,0,0,.1) !important;
+    color:var(--text-main) !important;
+    z-index:9999 !important;
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transform:translateY(-7px) scale(.985);
+    transform-origin:top center;
+    transition:opacity .2s ease,transform .24s cubic-bezier(.22,1,.36,1),visibility .2s !important;
+  }
+  /* Invisible hover bridge preserves the hover as the pointer crosses the 12px gap. */
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu::before {
+    content:"";
+    position:absolute;
+    height:15px;
+    left:0;
+    right:0;
+    top:-15px;
+    background:transparent;
+  }
+  html body .top-bar .liga-segunda-nav:hover > .liga-segunda-menu,
+  html body .top-bar .liga-segunda-nav:has(> #btn-div-2:focus-visible) > .liga-segunda-menu {
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    transform:translateY(0) scale(1);
+  }
+  html body .top-bar .liga-segunda-menu-heading {
+    display:flex;
+    gap:5px;
+    align-items:center;
+    padding:8px 10px 10px;
+    font-size:10px;
+    letter-spacing:1px;
+    font-weight:900;
+    color:var(--laliga-red);
+    white-space:nowrap;
+  }
+  html body .top-bar .liga-segunda-menu-heading span {color:var(--text-muted);font-weight:700;letter-spacing:.35px}
+  html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item {
+    box-sizing:border-box !important;
+    width:100% !important;
+    min-height:66px !important;
+    margin:0 !important;
+    padding:10px !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    gap:11px !important;
+    border:1px solid transparent !important;
+    border-radius:11px !important;
+    background:transparent !important;
+    color:var(--text-main) !important;
+    text-align:left !important;
+    cursor:pointer !important;
+    transform:none !important;
+    box-shadow:none !important;
+    transition:background .18s ease,border-color .18s ease !important;
+  }
+  html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item:hover,
+  html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item:focus-visible {
+    background:rgba(239,53,70,.075) !important;
+    border-color:rgba(239,53,70,.18) !important;
+    color:var(--text-main) !important;
+    outline:none;
+  }
+  html body .top-bar .liga-segunda-menu-icon {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 40px;
+    width:40px;
+    height:40px;
+    border-radius:11px;
+    font-size:20px;
+  }
+  html body .top-bar .liga-segunda-menu-icon-liga {background:rgba(239,53,70,.1)}
+  html body .top-bar .liga-segunda-menu-icon-copa {background:rgba(217,164,55,.13)}
+  html body .top-bar .liga-segunda-menu-copy {display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+  html body .top-bar .liga-segunda-menu-copy strong {font-weight:900;font-size:13px;line-height:1.25;color:var(--text-main)}
+  html body .top-bar .liga-segunda-menu-copy small {font-size:10.5px;font-weight:600;line-height:1.3;color:var(--text-muted)}
+  html body .top-bar .liga-segunda-menu-arrow {font-size:25px;font-weight:400;color:var(--text-muted);line-height:1;padding:0 3px 2px}
+  html body .top-bar .liga-segunda-menu-item:hover .liga-segunda-menu-arrow {color:var(--laliga-red)}
+  html body .top-bar .liga-segunda-menu-divider {height:1px;background:var(--border-color);margin:3px 10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu {transition:none !important}
+}
+
+
+/* Copa de Segunda: eliminatorias simétricas con conectores discretos. */
+#tab-copa-segunda .c2-visually-hidden {
+    position:absolute!important;width:1px!important;height:1px!important;
+    padding:0!important;margin:-1px!important;overflow:hidden!important;
+    clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;
+}
+#tab-copa-segunda .c2-rounds {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)!important;
+    column-gap:38px!important;row-gap:0!important;
+    align-items:stretch!important;
+    overflow:visible!important;
+    padding:12px 8px 30px!important;
+}
+#tab-copa-segunda .c2-round {
+    display:grid!important;
+    grid-template-rows:56px repeat(4,minmax(150px,auto))!important;
+    gap:12px!important;
+    min-width:0!important;align-items:stretch!important;
+}
+#tab-copa-segunda .c2-round > h4 {grid-row:1!important;align-self:stretch!important;display:flex;align-items:center;justify-content:center}
+#tab-copa-segunda .c2-round:nth-child(1) > .c2-tie:nth-of-type(1) {grid-row:2!important}
+#tab-copa-segunda .c2-round:nth-child(1) > .c2-tie:nth-of-type(2) {grid-row:3!important}
+#tab-copa-segunda .c2-round:nth-child(1) > .c2-tie:nth-of-type(3) {grid-row:4!important}
+#tab-copa-segunda .c2-round:nth-child(1) > .c2-tie:nth-of-type(4) {grid-row:5!important}
+#tab-copa-segunda .c2-round:nth-child(2) > .c2-tie:nth-of-type(1) {grid-row:2/span 2!important}
+#tab-copa-segunda .c2-round:nth-child(2) > .c2-tie:nth-of-type(2) {grid-row:4/span 2!important}
+#tab-copa-segunda .c2-round:nth-child(3) > .c2-tie:nth-of-type(1) {grid-row:2/span 4!important}
+#tab-copa-segunda .c2-round:nth-child(3) > .c2-tie:nth-of-type(2) {grid-row:6!important}
+#tab-copa-segunda .c2-tie {
+    position:relative!important;min-height:116px!important;
+    align-self:center!important;transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease!important;
+    animation:c2-tie-in .42s ease both;
+}
+#tab-copa-segunda .c2-round:nth-child(1) > .c2-tie:nth-of-type(2),
+#tab-copa-segunda .c2-round:nth-child(2) > .c2-tie:nth-of-type(2) {animation-delay:.08s}
+#tab-copa-segunda .c2-round:nth-child(1) > .c2-tie:nth-of-type(3) {animation-delay:.12s}
+#tab-copa-segunda .c2-round:nth-child(1) > .c2-tie:nth-of-type(4) {animation-delay:.16s}
+#tab-copa-segunda .c2-tie:hover {
+    transform:translateY(-4px)!important;
+    border-color:var(--laliga-red)!important;
+    box-shadow:0 9px 22px rgba(0,0,0,.11)!important;
+}
+@keyframes c2-tie-in {from{opacity:.3;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* Conexiones visibles entre cada fase, sin cubrir tarjetas ni entradas. */
+@media(min-width:1001px) {
+    #tab-copa-segunda .c2-round:nth-child(1) > .c2-tie::after,
+    #tab-copa-segunda .c2-round:nth-child(2) > .c2-tie::after {
+        content:'';position:absolute;top:50%;right:-39px;width:38px;
+        border-top:2px solid var(--border-color);pointer-events:none;
+    }
+    #tab-copa-segunda .c2-round:nth-child(2) > .c2-tie::before {
+        content:'';position:absolute;left:-20px;top:-79px;bottom:-79px;
+        width:2px;background:var(--border-color);pointer-events:none;
+    }
+}
+@media(max-width:1000px) {
+    #tab-copa-segunda .c2-rounds {column-gap:14px!important;padding:10px 0 20px!important;overflow-x:auto!important}
+    #tab-copa-segunda .c2-rounds {grid-template-columns:repeat(3,minmax(230px,1fr))!important}
+}
+@media(max-width:700px) {
+    #tab-copa-segunda .c2-rounds {display:flex!important;flex-direction:column!important;gap:20px!important;overflow-x:visible!important}
+    #tab-copa-segunda .c2-round {display:flex!important;flex-direction:column!important;gap:10px!important}
+    #tab-copa-segunda .c2-round > .c2-tie {align-self:stretch!important}
+}
+@media(prefers-reduced-motion:reduce) {
+    #tab-copa-segunda .c2-tie {animation:none!important;transition:none!important}
+    #tab-copa-segunda .c2-tie:hover {transform:none!important}
+}
+</style>
+
+<style>
+/* Copa de Segunda: clasificación provisional compacta y 4 + 4 simétrica. */
+#tab-copa-segunda .c2-qualifiers-panel {
+    margin:18px 0 30px;
+    padding:18px;
+    border:1px solid var(--border-color);
+    background:var(--bg-subcard);
+    border-radius:14px;
+}
+#tab-copa-segunda .c2-qualifiers-heading {
+    display:flex;justify-content:space-between;align-items:center;
+    gap:12px;flex-wrap:wrap;margin:0 0 16px;
+}
+#tab-copa-segunda .c2-qualifiers-heading h4 {
+    font-family:'Outfit',sans-serif;font-weight:800;font-size:1.08rem;
+    color:var(--text-main);margin:0 0 4px;padding:0;border:0;background:none;
+    text-align:left;
+}
+#tab-copa-segunda .c2-qualifiers-heading p {
+    color:var(--text-muted);font-size:.8rem;margin:0;line-height:1.45;
+}
+#tab-copa-segunda .c2-qualifiers-count {
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:7px 12px;border-radius:9px;
+    background:var(--bg-card);border:1px solid var(--border-color);
+    color:var(--laliga-red);font-weight:800;font-size:.85rem;white-space:nowrap;
+}
+#tab-copa-segunda .c2-qualifiers {
+    display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:10px!important;margin:0!important;
+}
+#tab-copa-segunda .c2-qualified {
+    width:100%;min-width:0;min-height:55px;
+    background:var(--bg-card);padding:10px 12px;
+    transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+#tab-copa-segunda .c2-qualified:hover {
+    border-color:var(--laliga-red);transform:translateY(-2px);
+    box-shadow:0 5px 14px rgba(0,0,0,.07);
+}
+/* Rondas perfectamente alineadas sobre cuatro filas compartidas de igual altura. */
+#tab-copa-segunda .c2-rounds {
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    column-gap:32px!important;align-items:stretch!important;
+}
+#tab-copa-segunda .c2-round {
+    grid-template-rows:56px repeat(4,minmax(148px,auto))!important;
+    row-gap:16px!important;
+}
+#tab-copa-segunda .c2-round > h4 {
+    min-height:56px!important;margin:0!important;
+}
+#tab-copa-segunda .c2-round > .c2-tie {
+    width:100%;min-height:116px!important;
+    margin:0!important;
+}
+#tab-copa-segunda .c2-round:nth-child(2) > .c2-tie,
+#tab-copa-segunda .c2-round:nth-child(3) > .c2-tie {
+    align-self:center!important;
+}
+@media(max-width:1050px) {
+    #tab-copa-segunda .c2-rounds {
+       grid-template-columns:repeat(3,minmax(240px,1fr))!important;
+       column-gap:18px!important;overflow-x:auto!important;
+    }
+}
+@media(max-width:850px) {
+    #tab-copa-segunda .c2-qualifiers {
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    }
+}
+@media(max-width:700px) {
+    #tab-copa-segunda .c2-rounds {
+       display:flex!important;flex-direction:column!important;overflow:visible!important;
+    }
+    #tab-copa-segunda .c2-round {display:flex!important;flex-direction:column!important}
+}
+@media(max-width:420px) {
+    #tab-copa-segunda .c2-qualifiers-panel {padding:12px}
+    #tab-copa-segunda .c2-qualifiers {gap:7px!important}
+    #tab-copa-segunda .c2-qualified {padding:8px 7px;font-size:.73rem;gap:5px}
+    #tab-copa-segunda .c2-qualified img {width:22px;height:22px}
+}
+@media(prefers-reduced-motion:reduce) {
+    #tab-copa-segunda .c2-qualified {transition:none}
+}
+</style>
+<style>
+/* Copa de Segunda: título y descripción centrados, etiqueta a la derecha. */
+#tab-copa-segunda .c2-header {
+    position:relative; display:flex; justify-content:center; align-items:center;
+    min-height:100px; padding:14px 255px 20px;
+}
+#tab-copa-segunda .c2-header > div:first-child { text-align:center; width:100%; }
+#tab-copa-segunda .c2-header h3 { text-align:center; }
+#tab-copa-segunda .c2-header .c2-status { text-align:center; }
+#tab-copa-segunda .c2-header .c2-season-label {
+    position:absolute; right:24px; top:50%; transform:translateY(-50%);
+    max-width:210px; text-align:center;
+}
+@media(max-width:1050px){
+ #tab-copa-segunda .c2-header {padding:14px 0 20px; flex-direction:column; gap:12px;}
+ #tab-copa-segunda .c2-header .c2-season-label {position:static; transform:none; max-width:100%;}
+}
+</style>
+
+<style>
+/* Menú de Segunda: opciones de una sola línea y alineación limpia. */
+html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item {
+  min-height:58px !important; padding:8px 12px !important;
+  display:grid !important; grid-template-columns:40px minmax(0,1fr) 20px !important;
+  align-items:center !important; gap:12px !important;
+}
+html body .top-bar .liga-segunda-menu-copy {display:flex!important;justify-content:center!important;gap:0!important;}
+html body .top-bar .liga-segunda-menu-copy strong {white-space:nowrap!important;font-size:13px!important;}
+html body .top-bar .liga-segunda-menu-arrow {justify-self:center!important;padding:0!important;line-height:1!important;}
+html body .top-bar .liga-segunda-menu-icon {justify-self:center!important;}
+html body .top-bar .liga-segunda-menu-heading {padding-left:12px!important;}
+</style>
+
+<style>
+/* Corrección final: el desplegable NO sobrepasa el ancho de Segunda División. */
+@media (min-width:1025px) {
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu {
+    left:0 !important;
+    right:0 !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    box-sizing:border-box !important;
+    padding:8px !important;
+    border-radius:0 0 14px 14px !important;
+    transform:translate3d(0,-18px,0) !important;
+    transform-origin:top center;
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    will-change:transform,opacity;
+    transition:transform .33s cubic-bezier(.2,.85,.22,1),opacity .24s ease,visibility .24s !important;
+  }
+  html body .top-bar .liga-segunda-nav:hover > .liga-segunda-menu,
+  html body .top-bar .liga-segunda-nav:focus-within > .liga-segunda-menu {
+    transform:translate3d(0,0,0) !important;
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+  }
+  html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item {
+    width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+    grid-template-columns:38px minmax(0,1fr) 16px !important;
+    column-gap:9px !important;
+    padding:8px 9px !important;
+    transition:transform .22s cubic-bezier(.2,.8,.2,1),background .2s ease,border-color .2s ease !important;
+  }
+  html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item:hover,
+  html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item:focus-visible {
+    transform:translateX(3px) !important;
+  }
+  html body .top-bar .liga-segunda-menu-copy strong {
+    white-space:normal !important;
+    overflow-wrap:normal;
+    font-size:12px !important;
+  }
+  html body .top-bar .liga-segunda-menu-heading {
+    white-space:normal !important;
+    font-size:9px !important;
+    letter-spacing:.6px !important;
+    padding:8px 9px 10px !important;
+  }
+  html body .top-bar .liga-segunda-menu-icon {width:38px !important;height:38px !important;}
+}
+@media(prefers-reduced-motion:reduce){
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu,
+  html body .top-bar .liga-segunda-menu > .liga-segunda-menu-item {transition:none !important;transform:none !important;}
+}
+</style>
+
+<style id="liga-segunda-menu-desliza-entrada-salida">
+/* Navegación de Segunda: mantener el menú montado durante el cierre y dejarlo subir. */
+@media (min-width:1025px) {
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu {
+    display:flex !important;
+    left:0 !important;right:0 !important;
+    width:100% !important;min-width:0 !important;max-width:100% !important;
+    transform:translate3d(0,-35px,0) !important;
+    opacity:0 !important;
+    visibility:hidden !important;
+    pointer-events:none !important;
+    clip-path:inset(0 0 90% 0) !important;
+    animation:none !important;
+    transition:transform .43s cubic-bezier(.22,.8,.25,1),
+      opacity .34s ease,clip-path .43s cubic-bezier(.22,.8,.25,1),
+      visibility 0s linear .43s !important;
+    will-change:transform,opacity,clip-path;
+  }
+  html body .top-bar .liga-segunda-nav:hover > .liga-segunda-menu {
+    transform:translate3d(0,0,0) !important;
+    opacity:1 !important;
+    visibility:visible !important;
+    clip-path:inset(0 0 0 0) !important;
+    pointer-events:auto !important;
+    transition:transform .43s cubic-bezier(.22,.8,.25,1),
+      opacity .34s ease,clip-path .43s cubic-bezier(.22,.8,.25,1),
+      visibility 0s linear 0s !important;
+  }
+  /* focus-within no debe impedir la salida cuando se retira el mouse. */
+  html body .top-bar .liga-segunda-nav:not(:hover) > .liga-segunda-menu {
+    transform:translate3d(0,-35px,0) !important;
+    opacity:0 !important;visibility:hidden !important;
+    clip-path:inset(0 0 90% 0) !important;
+    pointer-events:none !important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu {transition:none !important;animation:none !important;}
+}
+/* Llaves reales: ajustar las tarjetas al contenido, sin superposiciones. */
+@media(min-width:701px) {
+  #tab-copa-segunda .c2-round {
+    grid-template-rows:56px repeat(4, minmax(222px,auto)) !important;
+    row-gap:12px !important;
+  }
+  #tab-copa-segunda .c2-round > .c2-tie {max-height:none!important;}
+}
+#tab-copa-segunda .c2-tie {padding:10px 12px;gap:7px;}
+#tab-copa-segunda .c2-tie .c2-leg {gap:5px;}
+#tab-copa-segunda .c2-tie .c2-score {padding:5px 2px!important;}
+#tab-copa-segunda .c2-team-eliminated {
+  color:var(--text-muted);opacity:.65;text-decoration:line-through;
+  text-decoration-thickness:1.5px;text-decoration-color:var(--laliga-red);
+}
+</style>
+
+<style id="liga-segunda-menu-sin-cruzar-linea">
+@media (min-width:1025px) {
+  html body .top-bar .liga-segunda-nav > .liga-segunda-menu,
+  html body .top-bar .liga-segunda-nav:hover > .liga-segunda-menu,
+  html body .top-bar .liga-segunda-nav:focus-within > .liga-segunda-menu,
+  html body .top-bar .liga-segunda-nav:not(:hover) > .liga-segunda-menu {
+    top:100% !important;
+    transform:translate3d(0,0,0) !important;
+    transform-origin:top center !important;
+  }
+}
+</style>
+<style>
+/* Presentación de llaves aún vacías. No altera lógica ni cuadrícula existente. */
+#tab-copa-segunda .c2-tie.is-pending {
+  padding:12px!important; gap:8px!important; justify-content:flex-start!important;
+  background:var(--bg-card)!important;
+  border:1px solid var(--border-color)!important;
+  border-left:3px solid var(--laliga-red)!important;
+  border-radius:12px!important;
+  box-shadow:0 3px 14px rgba(0,0,0,.045)!important;
+  color:var(--text-main)!important;
+  min-height:146px!important;
+}
+#tab-copa-segunda .c2-pending-head,
+#tab-copa-segunda .c2-pending-foot {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:7px;min-width:0;
+}
+#tab-copa-segunda .c2-pending-head strong {
+  font-family:'Outfit',sans-serif;font-size:.82rem;font-weight:800;
+  color:var(--text-main);white-space:nowrap;
+}
+#tab-copa-segunda .c2-pending-pill {
+  display:inline-block;font-size:.57rem;letter-spacing:.08em;font-weight:900;
+  padding:4px 7px;border:1px solid var(--border-color);
+  background:var(--bg-subcard);color:var(--text-muted);
+  border-radius:20px;white-space:nowrap;
+}
+#tab-copa-segunda .c2-pending-teams {display:grid;gap:5px;}
+#tab-copa-segunda .c2-pending-team {
+  display:flex;align-items:center;gap:7px;min-width:0;
+  border:1px solid var(--border-color);background:var(--bg-subcard);
+  border-radius:8px;padding:5px 7px;
+  color:var(--text-muted);font-size:.73rem;font-weight:600;
+}
+#tab-copa-segunda .c2-pending-shield {
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+  width:21px;height:21px;border-radius:50%;
+  border:1px dashed var(--border-color);
+  color:var(--text-muted);background:var(--bg-card);font-weight:800;font-size:.7rem;
+}
+#tab-copa-segunda .c2-pending-team > span:nth-child(2) {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#tab-copa-segunda .c2-pending-team b {
+  margin-left:auto;min-width:23px;text-align:center;border-radius:5px;
+  border:1px solid var(--border-color);background:var(--bg-card);
+  color:var(--text-muted);padding:2px 0;font-size:.74rem;
+}
+#tab-copa-segunda .c2-pending-foot {
+  font-size:.62rem;color:var(--text-muted);line-height:1.25;
+}
+#tab-copa-segunda .c2-pending-format {
+  white-space:nowrap;font-size:.6rem;font-weight:700;color:var(--laliga-red);
+}
+@media(max-width:1100px) {
+  #tab-copa-segunda .c2-pending-foot {flex-wrap:wrap;}
+}
+@media(prefers-reduced-motion:reduce) {
+  #tab-copa-segunda .c2-tie.is-pending {animation:none!important;transition:none!important;}
+}
 </style>
 </head>
 <body>
@@ -6308,7 +7008,23 @@ html.liga-capturando-tema *::after {
     <nav class="header-navigation" aria-label="Secciones principales">
     <div class="header-controls-left desktop-only">
         <button id="btn-div-1" class="btn-div active" onclick="switchMainSection(1)">PRIMERA DIVISIÓN</button>
-        <button id="btn-div-2" class="btn-div" onclick="switchMainSection(2)">SEGUNDA DIVISIÓN</button>
+        <div class="liga-segunda-nav" id="liga-segunda-nav">
+            <button id="btn-div-2" class="btn-div" onclick="switchMainSection(2)" aria-haspopup="true" aria-expanded="false">SEGUNDA DIVISIÓN <span class="liga-segunda-chevron" aria-hidden="true">⌄</span></button>
+            <div class="liga-segunda-menu" role="menu" aria-label="Opciones de Segunda División">
+                <div class="liga-segunda-menu-heading">SEGUNDA DIVISIÓN <span>· COMPETICIONES</span></div>
+                <button type="button" class="liga-segunda-menu-item" role="menuitem" onclick="switchMainSection(2)">
+                    <span class="liga-segunda-menu-icon liga-segunda-menu-icon-liga" aria-hidden="true">⚽</span>
+                    <span class="liga-segunda-menu-copy"><strong>Liga de Segunda</strong></span>
+                    <span class="liga-segunda-menu-arrow" aria-hidden="true">›</span>
+                </button>
+                <div class="liga-segunda-menu-divider" aria-hidden="true"></div>
+                <button type="button" class="liga-segunda-menu-item" role="menuitem" onclick="openCopaSegunda()">
+                    <span class="liga-segunda-menu-icon liga-segunda-menu-icon-copa" aria-hidden="true">🏆</span>
+                    <span class="liga-segunda-menu-copy"><strong>Copa de Segunda</strong></span>
+                    <span class="liga-segunda-menu-arrow" aria-hidden="true">›</span>
+                </button>
+            </div>
+        </div>
         <button id="btn-div-3" class="btn-div" style="display:none" onclick="switchMainSection(3)">TERCERA DIVISIÓN</button>
     </div>
 
@@ -6320,6 +7036,7 @@ html.liga-capturando-tema *::after {
             <div id="mobile-division-menu" class="dropdown-menu-content">
                 <button class="dropdown-item active" onclick="selectMobileDivision(1)">🏆 1ª División</button>
                 <button class="dropdown-item" onclick="selectMobileDivision(2)">🥇 2ª División</button>
+                <button class="dropdown-item" onclick="openCopaSegunda(); document.getElementById('mobile-division-menu').classList.remove('show')">🏆 Copa de Segunda</button>
                 <button id="mobile-btn-div-3" class="dropdown-item" style="display:none" onclick="selectMobileDivision(3)">🥈 3ª División</button>
                 <button class="dropdown-item" onclick="selectMobileDivision('torneos')">TORNEOS</button>
                 <button class="dropdown-item" onclick="switchMarketSection(); document.getElementById('mobile-division-menu').classList.remove('show')">MERCADO</button>
@@ -7411,8 +8128,27 @@ escudos/imagen2.png"></textarea>
                 <div class="ucl-qualified-grid" id="el-live-qualified-container"></div>
             </div>
         </div>
+
     </div>
 
+        <div id="tab-copa-segunda" class="content-section">
+            <div class="card c2-card">
+                <div class="c2-header"><div><h3>🏆 COPA DE SEGUNDA</h3><p class="c2-status">Copa independiente para los ocho mejores de Segunda División al finalizar la jornada 8.</p></div><span class="c2-season-label">TEMPORADA OFICIAL · 2ª DIVISIÓN</span></div>
+                <div id="c2-status" class="c2-visually-hidden" role="status" aria-live="polite"></div>
+                <div id="c2-management" class="c2-manage" style="display:none"><button class="c2-btn" type="button" onclick="c2Start()" id="c2-start">🔒 Cerrar clasificación y generar cuartos</button><button class="c2-btn c2-btn-danger" type="button" onclick="c2Reset()" id="c2-reset">Reiniciar copa</button></div>
+                <div class="c2-qualifiers-panel">
+                    <div class="c2-qualifiers-heading">
+                        <div>
+                            <h4 id="c2-qualifiers-title">Equipos clasificados al momento</h4>
+                            <p id="c2-qualifiers-hint">Clasificación provisional de Segunda División, jornadas 1 a 8.</p>
+                        </div>
+                        <span class="c2-qualifiers-count" id="c2-qualifiers-count">0 / 8</span>
+                    </div>
+                    <div id="c2-qualifiers" class="c2-qualifiers"></div>
+                </div>
+                <div id="c2-rounds" class="c2-rounds"></div>
+            </div>
+        </div>
     <div id="tab-gestion" class="content-section">
         <div class="card" style="margin-bottom: 24px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px; flex-wrap:wrap; gap:12px;">
@@ -8220,8 +8956,9 @@ escudos/imagen2.png"></textarea>
         const section = ['1','2','3','torneos','premios'].includes(String(navState.section)) ? String(navState.section) : '1';
         executeSwitchSection(/^\d$/.test(section) ? Number(section) : section);
         if (/^[123]$/.test(section)) {
-            const tab = ['inicio','clasificacion','calendario','estadisticas','amistosos','noticias','mercado','gestion','historial'].includes(navState.tab) ? navState.tab : 'inicio';
-            if (tab === 'mercado') window.switchMarketSection();
+            const tab = ['inicio','clasificacion','calendario','estadisticas','amistosos','noticias','mercado','gestion','historial','copa-segunda'].includes(navState.tab) ? navState.tab : 'inicio';
+            if (tab === 'copa-segunda' && section === '2') window.openCopaSegunda();
+            else if (tab === 'mercado') window.switchMarketSection();
             else if (tab === 'noticias') window.switchNewsSection();
             else if (tab !== 'gestion' || isAdmin) window.switchTab(tab);
             const day = Number(navState.matchday);
@@ -9098,6 +9835,22 @@ escudos/imagen2.png"></textarea>
         });
     };
 
+    // Menú propio de Segunda División: la copa NO pertenece a Champions/Europa.
+    window.openCopaSegunda = function() {
+        executeSwitchSection(2);
+        document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+        document.getElementById('tab-copa-segunda')?.classList.add('active');
+        document.getElementById('sub-tabs-container').style.display = 'none';
+        document.getElementById('torneos-tabs-container').style.display = 'none';
+        document.getElementById('hero-title').textContent = 'COPA DE SEGUNDA';
+        document.getElementById('hero-subtitle').style.display = 'none';
+        document.getElementById('mobile-current-div-label').textContent = 'COPA DE SEGUNDA';
+        document.getElementById('btn-div-2')?.classList.add('active');
+        rememberView({section:'2',tab:'copa-segunda'});
+        renderCopaSegunda();
+        window.scrollTo({top:0,behavior:'smooth'});
+    };
+
     window.switchMainSection = function(section) {
         rememberView({section: String(section), ...(typeof section === 'number' ? {tab:'clasificacion',matchday:1} : {})});
         showLoaderAndSwitch(section);
@@ -9621,6 +10374,7 @@ escudos/imagen2.png"></textarea>
         });
 
         if (evt && evt.target) evt.target.classList.add('active');
+        else document.querySelector(`#torneos-tabs-container button[onclick*="'${torneoName}'"]`)?.classList.add('active');
         const targetSub = document.getElementById(`torneo-subtab-${torneoName}`);
         if (targetSub) {
             targetSub.style.display = 'block';
@@ -9633,9 +10387,14 @@ escudos/imagen2.png"></textarea>
         const heroRightImg = document.getElementById('hero-right-img');
         if (heroRightImg) {
             heroRightImg.src = torneoName === 'copadelrey' ? 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg0weuKWZHjnao7AOjZYvZljmYAwScJ7rNC0MeTxKXiyuhpXV6qS5COFfWLb-YnzIGA0ue3ljquRbmKsVTU8tVPeIyoxYUH5SleAPxY-myvNeMZA2ihnlfujDTi4CSK9g6dto-y0wok-Eyaqyhb95kW2pC3RORJ8gHIqdcfCiJZ1Xa7JiLDm-zO0QV3yqc/w1600/UEFA%20Europa%20League.png' : 'https://www.fifplay.com/img/public/ucl-logo.png';
-            heroRightImg.alt = torneoName === 'copadelrey' ? 'Europa League' : 'Champions League';
+            heroRightImg.alt = torneoName === 'copa-segunda' ? 'Copa de Segunda' : (torneoName === 'copadelrey' ? 'Europa League' : 'Champions League');
             // Restaurar el logo al volver desde cualquier división.
-            heroRightImg.style.display = 'block';
+            heroRightImg.style.display = torneoName === 'copa-segunda' ? 'none' : 'block';
+        }
+        if (torneoName === 'copa-segunda') {
+            document.getElementById('hero-title').innerText = 'COPA DE SEGUNDA';
+            heroBanner?.classList.remove('supercopa-hero','europaleague-hero');
+            renderCopaSegunda();
         }
         if (torneoName === 'supercopa') {
             document.getElementById('hero-title').innerText = `CHAMPIONS LEAGUE`;
@@ -9856,6 +10615,7 @@ escudos/imagen2.png"></textarea>
         updateUCLCascade();
         updateELCascade();
         updateBracketInputsState();
+        renderCopaSegunda();
     }
 
 
@@ -12672,6 +13432,148 @@ escudos/imagen2.png"></textarea>
                 .slice(0,5).map((p,i)=>({name:p.title||'Publicación',value:p.type==='aviso'?'AVISO':'NOTICIA',rank:i+1}));
         }
     });
+
+
+    // ===== Copa de Segunda: datos propios en liga/general_data, separada de las divisiones. =====
+    const c2Escape = v => String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const c2Team = id => (appData[2]?.teams||[]).find(t=>String(t.id)===String(id));
+    const c2Name = (id,cup) => cup?.names?.[String(id)] || c2Team(id)?.name || 'Por definir';
+    const c2Match = (a,b) => ({a,b,scores:[null,null,null,null],winner:''});
+    const c2DoneScore = n => Number.isInteger(n) && n>=0 && n<=99;
+    function c2Qualification(){
+        const league=appData[2];
+        if(!league)return {ready:false,played:0,missing:64,top:[]};
+        const first8=(league.matches||[]).filter(m=>Number(m.matchday)>=1&&Number(m.matchday)<=8);
+        const counted=first8.filter(m=>c2DoneScore(cleanScore(m.homeScore))&&c2DoneScore(cleanScore(m.awayScore)));
+        const ready=first8.length===64&&counted.length===64;
+        const stats=(league.teams||[]).map(t=>({...t,pj:Number(t.carryover?.pj)||0,pg:Number(t.carryover?.pg)||0,pe:Number(t.carryover?.pe)||0,pp:Number(t.carryover?.pp)||0,gf:Number(t.carryover?.gf)||0,gc:Number(t.carryover?.gc)||0,pts:Number(t.carryover?.pts)||0}));
+        // Misma fuente de resultados, desempate y reconciliación que la tabla oficial.
+        forEachCountedLeagueResult(league,2,8,(m,sign)=>{
+            const a=stats.find(t=>String(t.id)===String(m.homeId)),b=stats.find(t=>String(t.id)===String(m.awayId));
+            if(!a||!b)return;
+            a.pj+=sign;b.pj+=sign;a.gf+=sign*m.homeScore;a.gc+=sign*m.awayScore;b.gf+=sign*m.awayScore;b.gc+=sign*m.homeScore;
+            if(m.homeScore>m.awayScore){a.pg+=sign;a.pts+=3*sign;b.pp+=sign}
+            else if(m.homeScore<m.awayScore){b.pg+=sign;b.pts+=3*sign;a.pp+=sign}
+            else{a.pe+=sign;b.pe+=sign;a.pts+=sign;b.pts+=sign}
+        });
+        reconcileLeagueTable(league,2,stats,8);
+        stats.forEach(t=>t.dg=t.gf-t.gc);
+        stats.sort((a,b)=>b.pts-a.pts||b.dg-a.dg||b.gf-a.gf||String(a.name).localeCompare(String(b.name),'es'));
+        return {ready,played:counted.length,missing:Math.max(0,64-counted.length),top:stats.slice(0,8)};
+    }
+    function c2Winner(match,final=false){
+        if(!match || !match.a || !match.b)return null;
+        const scores=match.scores||[];
+        const needed=final?2:4;
+        if(scores.slice(0,needed).length<needed || !scores.slice(0,needed).every(c2DoneScore))return null;
+        const a=final?scores[0]:scores[0]+scores[3];
+        const b=final?scores[1]:scores[1]+scores[2];
+        if(a!==b)return String(a>b?match.a:match.b);
+        return [String(match.a),String(match.b)].includes(String(match.winner))?String(match.winner):null;
+    }
+    function c2Brackets(cup){
+        const q=Array.isArray(cup.quarters)?cup.quarters:[];
+        const s=[0,1].map(i=>{
+            const a=c2Winner(q[i*2]), b=c2Winner(q[i*2+1]);
+            const old=cup.semis?.[i];
+            return a&&b? (old&&String(old.a)===a&&String(old.b)===b?old:c2Match(a,b)):null;
+        });
+        const a=c2Winner(s[0]),b=c2Winner(s[1]),old=cup.final;
+        const f=a&&b?(old&&String(old.a)===a&&String(old.b)===b?old:c2Match(a,b)):null;
+        return {quarters:q,semis:s,final:f};
+    }
+    function renderCopaSegunda(){
+        const area=document.getElementById('c2-rounds'),status=document.getElementById('c2-status');
+        if(!area||!status||!leagueReady)return;
+        const cup=appData.copaSegunda||{};
+        const qual=c2Qualification();
+        const management=document.getElementById('c2-management');
+        if(management)management.style.display=isAdmin?'flex':'none';
+        const start=document.getElementById('c2-start'),reset=document.getElementById('c2-reset');
+        if(start){start.style.display=cup.started?'none':'inline-block';start.disabled=!qual.ready;}
+        if(reset)reset.style.display=cup.started?'inline-block':'none';
+        status.textContent=cup.started?'Clasificación cerrada tras la jornada 8. Los cruces permanecen fijados aunque cambie la clasificación de liga.':`Clasificación provisional: ${qual.played} de 64 partidos de las jornadas 1–8 registrados. La copa se podrá iniciar al terminar los 64.`;
+        const qualifiers=document.getElementById('c2-qualifiers');
+        const title=document.getElementById('c2-qualifiers-title');
+        const hint=document.getElementById('c2-qualifiers-hint');
+        const counter=document.getElementById('c2-qualifiers-count');
+        if(title)title.textContent=cup.started?'Equipos clasificados · Copa de Segunda':'Equipos clasificados al momento';
+        if(hint)hint.textContent=cup.started?'Clasificación oficial cerrada tras la jornada 8.':'Posiciones provisionales según los resultados registrados hasta la jornada 8.';
+        if(counter)counter.textContent=`${cup.started?(cup.qualified||[]).length:qual.top.length} / 8`;
+
+        const selected=cup.started?(cup.qualified||[]).map(id=>({id,name:c2Name(id,cup),logo:c2Team(id)?.logo||''})):qual.top;
+        qualifiers.innerHTML=selected.map((t,i)=>`<div class="c2-qualified"><strong>${i+1}.</strong>${t.logo?`<img alt="" src="${c2Escape(t.logo)}">`:''}<span title="${c2Escape(t.name)}">${c2Escape(t.name)}</span></div>`).join('');
+        if(!cup.started){
+            const pending = label => `<div class="c2-tie is-pending">
+  <div class="c2-pending-head"><strong>${label}</strong><span class="c2-pending-pill">PENDIENTE</span></div>
+  <div class="c2-pending-teams">
+    <div class="c2-pending-team"><span class="c2-pending-shield">?</span><span>Equipo por definir</span><b>–</b></div>
+    <div class="c2-pending-team"><span class="c2-pending-shield">?</span><span>Equipo por definir</span><b>–</b></div>
+  </div>
+  <div class="c2-pending-foot"><span>Se define después de la jornada 8</span><span class="c2-pending-format">${label==='Gran final'?'Partido único':'Ida y vuelta'}</span></div>
+</div>`;
+            area.innerHTML=`<div class="c2-round"><h4>Cuartos · Ida y vuelta</h4>${Array.from({length:4},(_,i)=>pending('Cruce '+(i+1))).join('')}</div><div class="c2-round"><h4>Semifinales · Ida y vuelta</h4>${Array.from({length:2},(_,i)=>pending('Semifinal '+(i+1))).join('')}</div><div class="c2-round"><h4>Gran final · Partido único</h4>${pending('Gran final').replace('Ida y vuelta','Partido único')}</div>`;
+            return;
+        }
+        const brackets=c2Brackets(cup);
+        const editable=isAdmin;
+        const tie=(m,round,index,final=false)=>{
+            if(!m)return '<div class="c2-tie"><small>Por definir — pendiente de la ronda anterior</small></div>';
+            const scores=m.scores||[];
+            const winner=c2Winner(m,final),a=c2Name(m.a,cup),b=c2Name(m.b,cup);
+            const leg=(legNum)=>{
+                const away=legNum===1;
+                const fields=away?[2,3]:[0,1];
+                const first=away?b:a,second=away?a:b;
+                return `<div class="c2-leg"><span>${away?'Vuelta':'Ida'} · ${c2Escape(first)} / ${c2Escape(second)}</span>${fields.map(i=>`<input class="c2-score" aria-label="${c2Escape((i===0||i===3?a:b)+' goles '+(away?'vuelta':'ida'))}" type="number" min="0" max="99" value="${c2DoneScore(scores[i])?scores[i]:''}" ${editable?'':'disabled'} onchange="c2Score('${round}',${index},${i},this.value)">`).join('')}</div>`;
+            };
+            const aggregate=final?null:((scores.slice(0,4).every(c2DoneScore))?[scores[0]+scores[3],scores[1]+scores[2]]:null);
+            const draw=final?scores.slice(0,2).every(c2DoneScore)&&scores[0]===scores[1]:aggregate&&aggregate[0]===aggregate[1];
+            const teamA=`<span class="${winner&&String(winner)!==String(m.a)?'c2-team-eliminated':''}">${c2Escape(a)}</span>`;
+            const teamB=`<span class="${winner&&String(winner)!==String(m.b)?'c2-team-eliminated':''}">${c2Escape(b)}</span>`;
+            return `<div class="c2-tie"><div class="c2-team">${teamA} <span style="color:#a99d84">vs</span> ${teamB}</div>${leg(0)}${final?'':leg(1)}${aggregate?`<small>Global: ${aggregate[0]} – ${aggregate[1]}</small>`:''}${draw?`<select ${editable?'':'disabled'} aria-label="Ganador por penales" onchange="c2TieWinner('${round}',${index},this.value)"><option value="">Ganador por penales…</option><option value="${c2Escape(m.a)}" ${String(m.winner)===String(m.a)?'selected':''}>${c2Escape(a)}</option><option value="${c2Escape(m.b)}" ${String(m.winner)===String(m.b)?'selected':''}>${c2Escape(b)}</option></select>`:''}${winner?`<div class="c2-winner">✓ Avanza: ${c2Escape(c2Name(winner,cup))}</div>`:'<small>En juego / pendiente de resultado</small>'}</div>`;
+        };
+        area.innerHTML=`<div class="c2-round"><h4>Cuartos · Ida y vuelta</h4>${brackets.quarters.map((m,i)=>tie(m,'quarters',i)).join('')}</div><div class="c2-round"><h4>Semifinales · Ida y vuelta</h4>${brackets.semis.map((m,i)=>tie(m,'semis',i)).join('')}</div><div class="c2-round"><h4>Gran final · Partido único</h4>${tie(brackets.final,'final',0,true)}${c2Winner(brackets.final,true)?`<div class="c2-tie" style="text-align:center"><h3>🏆 CAMPEÓN</h3><strong>${c2Escape(c2Name(c2Winner(brackets.final,true),cup))}</strong></div>`:''}</div>`;
+    }
+    async function c2Save(previous){
+        try{const ok=await saveStateToCloud();if(!ok)throw new Error('No se pudo guardar');renderCopaSegunda();}
+        catch(error){appData.copaSegunda=previous;renderCopaSegunda();alert('No se guardó la copa en Firebase: '+error.message);}
+    }
+    window.c2Start=async function(){
+        if(!isAdmin||!leagueReady)return;
+        const qual=c2Qualification();if(!qual.ready)return alert('Primero deben finalizar los 64 partidos de las jornadas 1 a 8.');
+        if(!confirm('¿Cerrar la clasificación de Segunda tras la jornada 8 y crear los cruces de Copa?'))return;
+        const previous=leagueClone(appData.copaSegunda||{}),top=qual.top;
+        const ids=top.map(t=>String(t.id));
+        appData.copaSegunda={started:true,qualified:ids,names:Object.fromEntries(top.map(t=>[String(t.id),t.name])),quarters:[c2Match(ids[0],ids[7]),c2Match(ids[3],ids[4]),c2Match(ids[1],ids[6]),c2Match(ids[2],ids[5])],semis:[],final:null,startedAt:new Date().toISOString()};
+        renderCopaSegunda();await c2Save(previous);
+    };
+    window.c2Reset=async function(){
+        if(!isAdmin||!appData.copaSegunda?.started)return;
+        if(!confirm('¿Borrar TODOS los marcadores y llaves de la Copa de Segunda? La liga normal no cambiará.'))return;
+        const previous=leagueClone(appData.copaSegunda);appData.copaSegunda={};renderCopaSegunda();await c2Save(previous);
+    };
+    window.c2Score=async function(round,index,field,raw){
+        if(!isAdmin||!appData.copaSegunda?.started)return;
+        const previous=leagueClone(appData.copaSegunda),cup=appData.copaSegunda,brackets=c2Brackets(cup);
+        const match=round==='final'?brackets.final:brackets[round]?.[index];
+        if(!match)return;
+        const score=raw===''?null:Number(raw);
+        if(score!==null&&!c2DoneScore(score)){alert('Introduce un resultado de 0 a 99.');renderCopaSegunda();return;}
+        match.scores[field]=score;match.winner='';
+        // Los cruces siguientes se recalculan con los ganadores reales.
+        cup.semis=brackets.semis;cup.final=brackets.final;
+        renderCopaSegunda();await c2Save(previous);
+    };
+    window.c2TieWinner=async function(round,index,selected){
+        if(!isAdmin||!appData.copaSegunda?.started)return;
+        const previous=leagueClone(appData.copaSegunda),cup=appData.copaSegunda,brackets=c2Brackets(cup);
+        const match=round==='final'?brackets.final:brackets[round]?.[index];
+        if(!match)return;
+        match.winner=[String(match.a),String(match.b)].includes(String(selected))?String(selected):'';
+        cup.semis=brackets.semis;cup.final=brackets.final;
+        renderCopaSegunda();await c2Save(previous);
+    };
 
 </script>
 
@@ -18741,5 +19643,58 @@ html body:has(#tab-premios.active) .top-bar .league-emblem > .liga-logo-home-tex
 }
 </style>
 
+
+<script id="liga-menu-salida-real-control">
+(function () {
+  function init() {
+    const nav = document.getElementById('liga-segunda-nav');
+    const menu = nav && nav.querySelector('.liga-segunda-menu');
+    if (!nav || !menu || nav.dataset.salidaRealLista === '1') return;
+    nav.dataset.salidaRealLista = '1';
+    const trigger = nav.querySelector('#btn-div-2');
+    const set = (key, value) => menu.style.setProperty(key, value, 'important');
+    const desktop = () => window.matchMedia('(min-width: 1025px)').matches;
+    // El menu permanece anclado justo DEBAJO de la linea roja.
+    // El recorte de abajo hacia arriba simula la subida sin cruzar el borde superior.
+    function configure() {
+      set('display', 'flex');
+      set('top', '100%');
+      set('left', '0'); set('right', '0');
+      set('width', '100%'); set('min-width', '0'); set('max-width', '100%');
+      set('animation', 'none');
+      set('transform', 'translate3d(0,0,0)');
+      set('transition', 'clip-path .43s cubic-bezier(.22,.8,.25,1), opacity .39s ease, visibility 0s linear .43s');
+    }
+    function show() {
+      if (!desktop()) return;
+      configure();
+      set('transition', 'clip-path .43s cubic-bezier(.22,.8,.25,1), opacity .39s ease, visibility 0s linear 0s');
+      set('visibility', 'visible');
+      set('clip-path', 'inset(0 0 0 0)');
+      set('opacity', '1');
+      set('pointer-events', 'auto');
+      if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    }
+    function hide() {
+      if (!desktop()) return;
+      configure();
+      set('clip-path', 'inset(0 0 100% 0)');
+      set('opacity', '0');
+      set('visibility', 'hidden');
+      set('pointer-events', 'none');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+    if (desktop()) { configure(); hide(); }
+    nav.addEventListener('mouseenter', show);
+    nav.addEventListener('mouseleave', hide);
+    window.addEventListener('resize', () => {
+      if (desktop()) { if (nav.matches(':hover')) show(); else hide(); }
+      else for (const key of ['display','top','left','right','width','min-width','max-width','animation','transform','opacity','visibility','pointer-events','clip-path','transition']) menu.style.removeProperty(key);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
 </body>
 </html>
