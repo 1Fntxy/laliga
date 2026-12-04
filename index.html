@@ -7380,6 +7380,27 @@ html body:has(#tab-copa-segunda.active) .top-bar .header-navigation #btn-div-3.a
 .c2-unified-actions .c2-unified-save{background:#1469bb;border-color:#43aeff}
 @media(max-width:660px){.c2-unified-dialog{padding:12px}.c2-unified-row{grid-template-columns:1fr 1fr 1fr;gap:7px}.c2-unified-row .c2-u-team,.c2-unified-row .c2-u-player{grid-column:span 3}.c2-unified-row .c2-u-remove{grid-column:span 3}}
 </style>
+
+<style id="c2-summary-two-teams-collapsible">
+/* Supercopa: marcador ida/vuelta con los equipos en su orden real. */
+#tab-copa-segunda .c2-leg-match-title {display:flex;align-items:center;gap:5px;min-width:0;width:100%;font-size:.79rem;font-weight:900;color:#f4f9ff;margin:3px 0 0}
+#tab-copa-segunda .c2-leg-match-title span {display:block;min-width:0;max-width:calc(50% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-copa-segunda .c2-leg-match-title b {flex:0 0 auto;font-size:.7rem;font-weight:700;color:#79a7d6}
+#tab-copa-segunda .c2-match-summary{border-top:1px solid rgba(99,166,248,.32);padding:5px 0 7px;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#tab-copa-segunda .c2-summary-toggle{align-self:stretch;text-align:center;font-size:.72rem;font-weight:800;color:#a7d9ff;background:rgba(15,55,109,.3);border:1px solid rgba(91,156,228,.38);border-radius:6px;padding:6px 9px;cursor:pointer}
+#tab-copa-segunda .c2-summary-toggle:hover{background:rgba(35,100,174,.48);color:white}
+#tab-copa-segunda .c2-match-summary-body[hidden]{display:none!important}
+#tab-copa-segunda .c2-match-summary-body{display:block;min-width:0}
+#tab-copa-segunda .c2-match-summary-heading{margin:2px 0 7px;font-size:.72rem;font-weight:900;color:#cde6ff}
+#tab-copa-segunda .c2-summary-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;min-width:0}
+#tab-copa-segunda .c2-summary-side{min-width:0;padding:6px;background:rgba(5,26,59,.6);border:1px solid rgba(105,161,229,.28);border-radius:8px}
+#tab-copa-segunda .c2-summary-side-head{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#92c9ff;font-weight:900;font-size:.66rem;margin-bottom:6px}
+#tab-copa-segunda .c2-summary-side .c2-summary-player{min-width:0;display:flex;align-items:flex-start;justify-content:space-between;gap:3px;padding:5px 4px;margin-bottom:4px;font-size:.64rem;border-radius:5px}
+#tab-copa-segunda .c2-summary-side .c2-summary-player strong{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-copa-segunda .c2-summary-side .c2-summary-player span{flex:0 0 auto;white-space:normal;max-width:51%;text-align:right;line-height:1.25;overflow-wrap:normal}
+#tab-copa-segunda .c2-summary-side .c2-summary-empty{font-size:.67rem}
+#tab-copa-segunda .c2-summary-register{align-self:flex-start;margin-top:1px}
+</style>
 </head>
 <body>
 
@@ -14169,11 +14190,34 @@ escudos/imagen2.png"></textarea>
         (match.statEvents||[]).forEach(e=>{collect(e,'assists');collect(e,'saves');});
         return [...map.values()].filter(r=>r.goals||r.assists||r.saves);
     }
+    // Recordar los resúmenes abiertos incluso cuando se guarda o redibuja la copa.
+    const c2OpenSummaries=new Set();
+    window.c2ToggleMatchSummary=function(round,index,leg){
+        const key=round+'-'+index+'-'+leg;
+        const body=document.getElementById('c2-summary-body-'+key);
+        const button=document.getElementById('c2-summary-toggle-'+key);
+        if(!body||!button)return;
+        const open=body.hidden;
+        body.hidden=!open;
+        button.textContent=open?'▴ Ocultar resumen':'▾ Ver resumen';
+        button.setAttribute('aria-expanded',String(open));
+        if(open)c2OpenSummaries.add(key);else c2OpenSummaries.delete(key);
+    };
     function c2LegSummary(match,round,index,leg){
         const rows=c2LegRows(match,leg);
         const label=round==='final'?'Final':leg===1?'Vuelta':'Ida';
-        return `<div class="c2-match-summary"><div class="c2-match-summary-heading">Resumen del partido · ${label}</div>`+
-            (rows.length?rows.map(r=>`<div class="c2-summary-player"><strong>${c2Escape(r.playerName)}</strong><span>${r.goals?'⚽ '+r.goals+'　':''}${r.assists?'🎯 '+r.assists+'　':''}${r.saves?'🧤 '+r.saves:''}</span></div>`).join(''):'<div class="c2-summary-empty">Sin incidencias registradas</div>')+
+        const key=round+'-'+index+'-'+leg;
+        const open=c2OpenSummaries.has(key);
+        const order=leg===1?[match.b,match.a]:[match.a,match.b];
+        const stats=r=>`${r.goals?'⚽ '+r.goals+' ':''}${r.assists?'🎯 '+r.assists+' ':''}${r.saves?'🧤 '+r.saves:''}`.trim();
+        const columns=order.map(teamId=>{
+            const teamName=c2Name(teamId,appData.copaSegunda);
+            const own=rows.filter(r=>String(r.teamId)===String(teamId));
+            return `<div class="c2-summary-side" title="${c2Escape(teamName)}"><div class="c2-summary-side-head" title="${c2Escape(teamName)}">${c2Escape(teamName)}</div>`+
+                (own.length?own.map(r=>`<div class="c2-summary-player" title="${c2Escape(r.playerName)}: ${c2Escape(stats(r))}"><strong title="${c2Escape(r.playerName)}">${c2Escape(r.playerName)}</strong><span>${stats(r)}</span></div>`).join(''):'<div class="c2-summary-empty">Sin incidencias</div>')+'</div>';
+        }).join('');
+        return `<div class="c2-match-summary"><button id="c2-summary-toggle-${key}" class="c2-summary-toggle" type="button" aria-controls="c2-summary-body-${key}" aria-expanded="${open}" onclick="c2ToggleMatchSummary('${round}',${index},${leg})">${open?'▴ Ocultar resumen':'▾ Ver resumen'}</button>`+
+            `<div id="c2-summary-body-${key}" class="c2-match-summary-body" ${open?'':'hidden'}><div class="c2-match-summary-heading">Resumen del partido · ${label}</div><div class="c2-summary-sides">${columns}</div></div>`+
             (isAdmin?`<button class="c2-summary-register" type="button" onclick="c2OpenUnified('${round}',${index},${leg})">⚙ Registrar incidencias por jugador</button>`:'')+'</div>';
     }
     const c2Modal=document.createElement('div');
@@ -14298,13 +14342,14 @@ escudos/imagen2.png"></textarea>
                 const away=legNum===1;
                 const fields=away?[2,3]:[0,1];
                 const first=away?b:a,second=away?a:b;
-                return `<div class="c2-leg"><span>${away?'Vuelta':'Ida'} · ${c2Escape(first)} / ${c2Escape(second)}</span>${fields.map(i=>`<input class="c2-score" aria-label="${c2Escape((i===0||i===3?a:b)+' goles '+(away?'vuelta':'ida'))}" type="number" min="0" max="99" value="${c2DoneScore(scores[i])?scores[i]:''}" ${editable?'':'disabled'} onchange="c2Score('${round}',${index},${i},this.value)">`).join('')}</div>`;
+                const header=`<div class="c2-leg-match-title" title="${c2Escape(first)} vs ${c2Escape(second)}"><span title="${c2Escape(first)}">${c2Escape(first)}</span><b>vs</b><span title="${c2Escape(second)}">${c2Escape(second)}</span></div>`;
+                return `${header}<div class="c2-leg"><span>${away?'Vuelta':'Ida'} · ${c2Escape(first)} / ${c2Escape(second)}</span>${fields.map(i=>`<input class="c2-score" aria-label="${c2Escape((i===0||i===3?a:b)+' goles '+(away?'vuelta':'ida'))}" type="number" min="0" max="99" value="${c2DoneScore(scores[i])?scores[i]:''}" ${editable?'':'disabled'} onchange="c2Score('${round}',${index},${i},this.value)">`).join('')}</div>`;
             };
             const aggregate=final?null:((scores.slice(0,4).every(c2DoneScore))?[scores[0]+scores[3],scores[1]+scores[2]]:null);
             const draw=final?scores.slice(0,2).every(c2DoneScore)&&scores[0]===scores[1]:aggregate&&aggregate[0]===aggregate[1];
             const teamA=`<span class="${winner&&String(winner)!==String(m.a)?'c2-team-eliminated':''}">${c2Escape(a)}</span>`;
             const teamB=`<span class="${winner&&String(winner)!==String(m.b)?'c2-team-eliminated':''}">${c2Escape(b)}</span>`;
-            return `<div class="c2-tie"><div class="c2-team">${teamA} <span style="color:#a99d84">vs</span> ${teamB}</div>${leg(0)}${c2LegSummary(m,round,index,0)}${final?'':leg(1)+c2LegSummary(m,round,index,1)}${aggregate?`<small>Global: ${aggregate[0]} – ${aggregate[1]}</small>`:''}${draw?`<select ${editable?'':'disabled'} aria-label="Ganador por penales" onchange="c2TieWinner('${round}',${index},this.value)"><option value="">Ganador por penales…</option><option value="${c2Escape(m.a)}" ${String(m.winner)===String(m.a)?'selected':''}>${c2Escape(a)}</option><option value="${c2Escape(m.b)}" ${String(m.winner)===String(m.b)?'selected':''}>${c2Escape(b)}</option></select>`:''}${winner?`<div class="c2-winner">✓ Avanza: ${c2Escape(c2Name(winner,cup))}</div>`:'<small>En juego / pendiente de resultado</small>'}</div>`;
+            return `<div class="c2-tie">${leg(0)}${c2LegSummary(m,round,index,0)}${final?'':leg(1)+c2LegSummary(m,round,index,1)}${aggregate?`<small>Global: ${aggregate[0]} – ${aggregate[1]}</small>`:''}${draw?`<select ${editable?'':'disabled'} aria-label="Ganador por penales" onchange="c2TieWinner('${round}',${index},this.value)"><option value="">Ganador por penales…</option><option value="${c2Escape(m.a)}" ${String(m.winner)===String(m.a)?'selected':''}>${c2Escape(a)}</option><option value="${c2Escape(m.b)}" ${String(m.winner)===String(m.b)?'selected':''}>${c2Escape(b)}</option></select>`:''}${winner?`<div class="c2-winner">✓ Avanza: ${c2Escape(c2Name(winner,cup))}</div>`:'<small>En juego / pendiente de resultado</small>'}</div>`;
         };
         area.innerHTML=`<div class="c2-round"><h4>Cuartos · Ida y vuelta</h4>${brackets.quarters.map((m,i)=>tie(m,'quarters',i)).join('')}</div><div class="c2-round"><h4>Semifinales · Ida y vuelta</h4>${brackets.semis.map((m,i)=>tie(m,'semis',i)).join('')}</div><div class="c2-round"><h4>Gran final · Partido único</h4>${tie(brackets.final,'final',0,true)}${c2Winner(brackets.final,true)?`<div class="c2-tie" style="text-align:center"><h3>🏆 CAMPEÓN</h3><strong>${c2Escape(c2Name(c2Winner(brackets.final,true),cup))}</strong></div>`:''}</div>`;
     }
