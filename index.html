@@ -12300,8 +12300,16 @@ escudos/imagen2.png"></textarea>
         };
         const fields=['goals','assists','saves'];
         const teamById = new Map((divData.teams||[]).map(team=>[String(team.id),team]));
+        // El historial global sigue disponible para /valor y estadísticas de carrera.
+        // Tras reiniciar la división, el ranking de la nueva temporada SOLO incluye
+        // transferencias realizadas DESPUÉS del reinicio de esa división.
+        const statsResetAt = Date.parse(divData.statsResetAt || '');
         for (const history of (appData.playerTransferHistory||[])) {
             if(!history?.name || Number(history.originDiv)!==Number(currentDiv))continue;
+            if (Number.isFinite(statsResetAt)) {
+                const archivedAt = Date.parse(history.date || history.createdAt || '');
+                if (!Number.isFinite(archivedAt) || archivedAt <= statsResetAt) continue;
+            }
             const team=teamById.get(String(history.originTeamId));
             const entry=stage(history.name,history.originTeamId,{name:team?.name||history.originTeamName||'Equipo anterior',logo:team?.logo||''});
             if(entry)for(const field of fields)entry.archived[field]+=numeric(history[field]);
@@ -13336,6 +13344,22 @@ escudos/imagen2.png"></textarea>
         if (button) button.disabled = true;
         if (topButton) topButton.disabled = true;
         const expected = effectiveRawDivisionParts[division];
+        const resetAt = new Date().toISOString();
+        // Congelar el valor actual del jugador ANTES de poner a cero sus
+        // contadores. De esta forma el bot no pierde el valor que ya tenía,
+        // ni deja bloqueados los goles nuevos por un transferCarry antiguo.
+        const statsNum = (p, f) => Math.max(0, Number(p?.[f]) || 0);
+        const statsEarnings = p => statsNum(p,'goals')*500000 + statsNum(p,'assists')*400000 + statsNum(p,'saves')*350000;
+        const resetPlayer = player => {
+            const carry = player.transferCarry || {};
+            const previousBase = Number(player.marketBaseValue);
+            const base = Math.max(Number.isFinite(previousBase) && previousBase >= 5000000 ? previousBase : 5000000,
+                5000000 + statsEarnings(carry));
+            const stage = Object.fromEntries(['goals','assists','saves'].map(f => [f, Math.max(0,statsNum(player,f)-statsNum(carry,f))]));
+            const preservedValue = base + statsEarnings(stage);
+            return {...player, goals:0, assists:0, saves:0,
+                transferCarry:{goals:0,assists:0,saves:0}, marketBaseValue:preservedValue};
+        };
         try {
             if (!expected) throw new Error('No se cargó la división. Recarga la página.');
             // Firebase compara el documento con el que estábamos viendo: si el bot
@@ -13361,13 +13385,15 @@ escudos/imagen2.png"></textarea>
                             !String(key).startsWith(`${division}:`))
                     } : {}),
                     ...(Array.isArray(team.roster) ? {
-                        roster: team.roster.map(player => ({...player, goals:0, assists:0, saves:0}))
+                        roster: team.roster.map(resetPlayer)
                     } : {})
                 }));
                 const matches = generateRoundRobin(teams);
                 // Las 120 jornadas/encuentros de 16 clubes se actualizan de manera atómica
                 // junto con sus resultados externos; no afecta a Segunda ni a Tercera.
-                transaction.update(ref, {teams, matches, restructureCutoff:0});
+                // Marca de corte exclusiva de esta división: sin borrar el
+                // historial de traspasos ni los datos de Segunda/Tercera.
+                transaction.update(ref, {teams, matches, restructureCutoff:0, statsResetAt:resetAt});
                 for (const match of matches) {
                     transaction.set(doc(resultCollections[division], String(match.id)), {
                         fixture:fixtureKey(match), homeScore:null, awayScore:null, events:[]
