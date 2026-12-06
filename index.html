@@ -13308,21 +13308,81 @@ escudos/imagen2.png"></textarea>
         }
     };
 
-    window.resetCurrentDivision = function() {
+    // Reinicio seguro de una sola división: conserva clubs, plantillas y economía.
+    // El calendario y los resultados se borran juntos para evitar marcadores fantasma.
+    window.resetCurrentDivision = async function() {
         if (!isAdmin) {
-            alert('Acceso Denegado: Requiere Modo Administrador.');
+            alert('Acceso denegado: solo Administrador puede reiniciar una división.');
             return;
         }
-        let confirmText = prompt(`⚠️ ADVERTENCIA: Vas a reiniciar los marcadores, eventos y partidos de la ${currentDiv}ª División (los equipos se conservarán).\nEscribe "CONFIRMAR":`);
-        if (confirmText === "CONFIRMAR") {
-            const divData = appData[currentDiv];
-            if (divData && divData.teams) {
-                divData.matches = generateRoundRobin(divData.teams);
-                recalculateAllPlayerStats();
-                triggerAutoSave();
-                renderAll();
-                alert('¡División restablecida correctamente!');
-            }
+        if (!leagueReady || isInitialLoading || leagueSaveInProgress || hasPendingDivisionEdits()) {
+            alert('Hay datos cargando o cambios pendientes. Guarda primero y vuelve a intentarlo.');
+            return;
+        }
+        const division = Number(currentDiv);
+        if (![1, 2, 3].includes(division)) return;
+        const confirmation = prompt(
+            `⚠️ REINICIO DE ${division}ª DIVISIÓN\n\n` +
+            'Se borrarán los resultados e incidencias, los puntos y las estadísticas de jugadores de ESTA división.\n' +
+            'Las jornadas volverán a empezar desde la 1.\n\n' +
+            'SE CONSERVAN los 16 clubes, sus escudos, plantillas, roles y presupuestos.\n' +
+            'No se tocarán las otras divisiones ni las competiciones.\n\n' +
+            `Escribe REINICIAR ${division} para confirmar:`
+        );
+        if (confirmation !== `REINICIAR ${division}`) return;
+
+        const button = document.getElementById('btn-reset-standings');
+        const topButton = document.getElementById('btn-reset-top');
+        if (button) button.disabled = true;
+        if (topButton) topButton.disabled = true;
+        const expected = effectiveRawDivisionParts[division];
+        try {
+            if (!expected) throw new Error('No se cargó la división. Recarga la página.');
+            // Firebase compara el documento con el que estábamos viendo: si el bot
+            // registró un movimiento después, cancelamos en lugar de sobrescribirlo.
+            await runTransaction(db, async transaction => {
+                const ref = leagueRefs[division];
+                const snap = await transaction.get(ref);
+                if (!snap.exists()) throw new Error('No existe la división en Firebase.');
+                const live = snap.data();
+                if (leagueSignature(live) !== leagueSignature(expected)) {
+                    throw new Error('Los datos cambiaron en Firebase. Recarga la página e inténtalo otra vez.');
+                }
+                if (!Array.isArray(live.teams) || live.teams.length !== 16) {
+                    throw new Error('La división no tiene las 16 plazas esperadas.');
+                }
+                const teams = live.teams.map(team => ({
+                    ...team,
+                    carryover: {...(team.carryover || {}), pj:0, pg:0, pe:0, pp:0, gf:0, gc:0, pts:0},
+                    // Evitar que exclusiones de la temporada anterior afecten
+                    // los nuevos IDs de encuentros; conservar las de otras divisiones.
+                    ...(Array.isArray(team.excludedHistoricalFixtures) ? {
+                        excludedHistoricalFixtures: team.excludedHistoricalFixtures.filter(key =>
+                            !String(key).startsWith(`${division}:`))
+                    } : {}),
+                    ...(Array.isArray(team.roster) ? {
+                        roster: team.roster.map(player => ({...player, goals:0, assists:0, saves:0}))
+                    } : {})
+                }));
+                const matches = generateRoundRobin(teams);
+                // Las 120 jornadas/encuentros de 16 clubes se actualizan de manera atómica
+                // junto con sus resultados externos; no afecta a Segunda ni a Tercera.
+                transaction.update(ref, {teams, matches, restructureCutoff:0});
+                for (const match of matches) {
+                    transaction.set(doc(resultCollections[division], String(match.id)), {
+                        fixture:fixtureKey(match), homeScore:null, awayScore:null, events:[]
+                    });
+                }
+            });
+            currentMatchday = 1;
+            rememberView({matchday:1});
+            alert(`✅ ${division}ª División reiniciada desde cero. Clubes, plantillas y presupuestos conservados. La página actualizará los datos guardados en Firebase.`);
+        } catch (error) {
+            console.error('Error reiniciando división:', error);
+            alert('❌ No se reinició la división: ' + (error.message || 'Error guardando en Firebase.'));
+        } finally {
+            if (button) button.disabled = false;
+            if (topButton) topButton.disabled = false;
         }
     };
 
