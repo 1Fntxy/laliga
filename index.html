@@ -7513,7 +7513,7 @@ html body:has(#tab-copa-segunda.active) .top-bar .header-navigation #btn-div-3.a
   <p style="font-size:13px;opacity:.85">Descarga o restaura el documento principal <code>liga/general_data</code>. No incluye otras colecciones del bot. Guarda el JSON en un lugar seguro.</p>
   <div style="display:flex;flex-wrap:wrap;gap:10px">
     <button class="btn-div btn-admin" onclick="downloadLeagueBackup()">⬇ Descargar copia JSON</button>
-    <button class="btn-div btn-admin" onclick="repairChivasVerifiedStats()" title="Solo repara cifras contrastadas con las incidencias históricas, sin restaurar el JSON completo.">🩺 Recuperar stats verificadas de Chivas</button>
+    <button class="btn-div btn-admin" onclick="repairChivasVerifiedStats()" title="Incluye a Scarface7872 (antes gabx_montana) y las estadísticas históricas verificables; no inventa números.">🩺 Recuperar estadísticas verificadas de Chivas</button>
     <button class="btn-div btn-admin" onclick="document.getElementById('backup-file').click()">⬆ Restaurar copia JSON</button>
     <input type="file" id="backup-file" accept=".json,application/json" style="display:none" onchange="restoreLeagueBackup(this)">
   </div>
@@ -9276,55 +9276,121 @@ escudos/imagen2.png"></textarea>
             backupStatus('Copia descargada. Guárdala en un lugar seguro.');
         } catch(e) { console.error('Error descargando respaldo',e); backupStatus('Error: '+e.message); }
     };
-    // Reparación acotada e idempotente del registro de Chivas que conserva incidencias antiguas.
-    // No importa todo el JSON: una transacción solo modifica la plantilla de Segunda.
-    window.repairChivasVerifiedStats = async function() {
-        if (!isAdmin) return alert('Activa el acceso Administrador.');
-        if (!leagueReady || isInitialLoading || leagueSaveInProgress || hasPendingDivisionEdits())
-            return alert('Espera a que termine de cargar y guardar la liga, y vuelve a intentarlo.');
-        const division = appData[2];
-        const team = (division?.teams || []).find(t=>String(t.id)==='9' && ligaStatsNormalize(t.name)==='chivas');
-        const discordId = '1414332832687329322';
-        const legacyName = 'fb3bob';
-        const player = team?.roster?.find(p=>String(p.discordId)===discordId && ligaStatsNormalize(p.name)==='putricio');
-        if (!team || !player || ligaVerifiedAliases().get(legacyName)!==discordId) {
-            return alert('No se pudo verificar el equipo, la identidad histórica o el jugador actual. No se modificó nada.');
-        }
-        const verified = {goals:0,assists:0,saves:0};
+    // Recuperación verificable de toda la etapa de Chivas: plantilla presente + historial
+    // de exjugadores. Conserva al resto de clubes, cifras superiores, partidos y dinero.
+    // Es idempotente, no importa la copia JSON y NO asume identidades sin vínculo.
+    function ligaChivasRecoveryPlan(division, history) {
+        const team=(division?.teams || []).find(t=>String(t.id)==='9' && ligaStatsNormalize(t.name)==='chivas');
+        if (!team) throw new Error('No se encontró Chivas en su plaza de Segunda División.');
+        const sums=new Map(), normalized=ligaStatsNormalize;
         for (const match of (division.matches || [])) for (const ev of (Array.isArray(match.events)?match.events:[])) {
-            if (String(ev.teamId)!=='9' || ligaStatsNormalize(ev.playerName)!==legacyName) continue;
-            for (const f of ['goals','assists','saves']) verified[f] += Math.max(0,Number(ev[f])||0);
+            if (String(ev?.teamId)!=='9') continue;
+            const name=normalized(ev.playerName);
+            if (!name) continue;
+            const sum=sums.get(name)||{goals:0,assists:0,saves:0};
+            for(const field of ['goals','assists','saves'])sum[field]+=Math.max(0,Number(ev[field])||0);
+            sums.set(name,sum);
         }
-        if (verified.goals < 25 || verified.assists < 11 || verified.saves < 4) {
-            return alert('El historial actual ya no coincide con el respaldo del 9 de diciembre. No se ha modificado nada.');
+        const aliases=ligaVerifiedAliases();
+        const rosterChanges=[];
+        const owners=new Map();
+        for (const player of (team.roster || [])) {
+            const id=String(player.discordId||'');
+            if (!id) continue;
+            const names=[normalized(player.name), ...[...aliases.entries()].filter(([,aid])=>aid===id).map(([n])=>n)];
+            let verified={goals:0,assists:0,saves:0};
+            const matchedNames=[];
+            for (const name of new Set(names)) {
+                if (!sums.has(name)) continue;
+                matchedNames.push(name);
+                const total=sums.get(name);
+                for(const field of ['goals','assists','saves'])verified[field]+=total[field];
+                if (!owners.has(name)) owners.set(name,new Set());
+                owners.get(name).add(id);
+            }
+            if (matchedNames.length && ['goals','assists','saves'].some(f=>verified[f]>(Number(player[f])||0))) {
+                rosterChanges.push({id,name:player.name,names:matchedNames,verified});
+            }
         }
-        if (!confirm(`Recuperar estadísticas de Putricio (antes fb3bob) en Chivas desde incidencias comprobadas:\n⚽ ${verified.goals} goles · 🎯 ${verified.assists} asistencias · 🧤 ${verified.saves} atajadas\n\nNo se modificarán los demás clubes, partidos, presupuestos ni el historial. ¿Confirmas?`)) return;
-        backupStatus('Comprobando el registro actual de Chivas en Firebase...');
+        // No intentar atribuir un nombre antiguo a dos jugadores diferentes.
+        const safeRoster=rosterChanges.filter(p=>p.names.every(name=>owners.get(name)?.size===1));
+        // Historial: solo entradas únicas por nombre y club de origen.
+        const histories=(history || []).filter(h=>String(h?.originDiv)==='2' && String(h?.originTeamId)==='9');
+        const counted=new Map();
+        for(const h of histories) {
+            const name=normalized(h.name);
+            counted.set(name,(counted.get(name)||0)+1);
+        }
+        const archivedChanges=[];
+        for(const h of histories) {
+            const name=normalized(h.name), verified=sums.get(name);
+            if(!name || !verified || counted.get(name)!==1 || !h.discordId || !h.date)continue;
+            // Si el mismo nombre lo usa ahora otro miembro de Chivas, la etapa es ambigua.
+            const activeOwners=(team.roster||[]).filter(p=>normalized(p.name)===name && String(p.discordId)!==String(h.discordId));
+            if(activeOwners.length)continue;
+            if(['goals','assists','saves'].some(f=>verified[f]>(Number(h[f])||0))) {
+                archivedChanges.push({id:String(h.discordId), name:h.name, date:h.date, action:h.action, verified});
+            }
+        }
+        return {rosterChanges:safeRoster,archivedChanges,team};
+    }
+
+    window.repairChivasVerifiedStats = async function() {
+        if(!isAdmin)return alert('Activa el acceso Administrador.');
+        if(!leagueReady || isInitialLoading || leagueSaveInProgress || hasPendingDivisionEdits())
+            return alert('Espera a que termine de cargar y guardar la liga antes de reparar.');
+        let plan;
+        try { plan=ligaChivasRecoveryPlan(appData[2],appData.playerTransferHistory); }
+        catch(e){return alert('No se pudo preparar la recuperación: '+e.message);}
+        const all=[...plan.rosterChanges.map(p=>({label:`Plantilla: ${p.name}`,verified:p.verified})),
+                   ...plan.archivedChanges.map(p=>({label:`Historial: ${p.name}`,verified:p.verified}))];
+        if(!all.length)return alert('Las estadísticas verificadas de Chivas ya están recuperadas. No se modificó nada.');
+        const preview=all.map(({label,verified})=>`${label}: ${verified.goals}G / ${verified.assists}A / ${verified.saves}At`).join('\n');
+        if(!confirm(`REPARACIÓN VERIFICADA DE CHIVAS\n\n${preview}\n\nSe conservarán las cifras superiores que ya existan y NO se tocarán los demás equipos. No se pueden recuperar datos que no aparezcan en las incidencias. ¿Continuar?`))return;
+        backupStatus('Revisando los datos actuales de Chivas y el historial en Firebase...');
         try {
-            let changed = false;
+            let totalRoster=0,totalHistory=0;
             await runTransaction(db,async tx=>{
-                const snap = await tx.get(leagueRefs[2]);
-                if (!snap.exists()) throw new Error('No existe la Segunda División en Firebase.');
-                const live = snap.data(), teams = live.teams || [];
-                const index = teams.findIndex(t=>String(t.id)==='9' && ligaStatsNormalize(t.name)==='chivas');
-                if (index < 0) throw new Error('Chivas ya no está en la plaza esperada.');
-                const roster = teams[index].roster || [];
-                const playerIndex = roster.findIndex(p=>String(p.discordId)===discordId && ligaStatsNormalize(p.name)==='putricio');
-                if (playerIndex<0) throw new Error('La identidad del jugador cambió. No se realizará la recuperación.');
-                const previousPlayer = roster[playerIndex];
-                const nextPlayer = {...previousPlayer};
-                for (const f of ['goals','assists','saves']) nextPlayer[f] = Math.max(0, Number(nextPlayer[f])||0, verified[f]);
-                if (['goals','assists','saves'].every(f=>nextPlayer[f]===(Number(previousPlayer[f])||0))) return;
-                const nextRoster = [...roster];nextRoster[playerIndex]=nextPlayer;
-                const nextTeams = [...teams];nextTeams[index]={...teams[index],roster:nextRoster};
-                tx.update(leagueRefs[2],{teams:nextTeams});
-                changed = true;
+                // Leer ambos documentos antes de realizar cualquier escritura.
+                const teamSnap=await tx.get(leagueRefs[2]);
+                const metaSnap=await tx.get(leagueRefs[0]);
+                if(!teamSnap.exists() || !metaSnap.exists())throw new Error('Falta la división o los datos generales de la liga.');
+                const teams=teamSnap.data().teams || [];
+                const index=teams.findIndex(t=>String(t.id)==='9' && ligaStatsNormalize(t.name)==='chivas');
+                if(index<0)throw new Error('Chivas cambió de plaza en Firebase. No se modificó nada.');
+                const currentTeam=teams[index];
+                const updatedRoster=[...(currentTeam.roster||[])];
+                const fields=['goals','assists','saves'];
+                let changedRoster=0,changedHistory=0;
+                for(const repair of plan.rosterChanges){
+                    const i=updatedRoster.findIndex(p=>String(p.discordId)===repair.id && ligaStatsNormalize(p.name)===ligaStatsNormalize(repair.name));
+                    if(i<0)throw new Error(`La identidad de ${repair.name} cambió en Firebase. Revisa antes de reparar.`);
+                    const old=updatedRoster[i],next={...old};
+                    for(const f of fields)next[f]=Math.max(0,Number(next[f])||0,repair.verified[f]);
+                    if(fields.some(f=>next[f]!==Math.max(0,Number(old[f])||0))){updatedRoster[i]=next;changedRoster++;}
+                }
+                const updatedHistory=[...(metaSnap.data().playerTransferHistory||[])];
+                for(const repair of plan.archivedChanges){
+                    const indexes=updatedHistory.map((h,i)=>({h,i})).filter(({h})=>String(h.discordId)===repair.id &&
+                        String(h.originDiv)==='2' && String(h.originTeamId)==='9' &&
+                        ligaStatsNormalize(h.name)===ligaStatsNormalize(repair.name) && h.date===repair.date && h.action===repair.action);
+                    if(indexes.length!==1)throw new Error(`El historial de ${repair.name} cambió o no es único. No se modificó nada.`);
+                    const {h,i}=indexes[0],next={...h};
+                    for(const f of fields)next[f]=Math.max(0,Number(next[f])||0,repair.verified[f]);
+                    if(fields.some(f=>next[f]!==Math.max(0,Number(h[f])||0))){updatedHistory[i]=next;changedHistory++;}
+                }
+                if(changedRoster){
+                    const newTeams=[...teams];newTeams[index]={...currentTeam,roster:updatedRoster};
+                    tx.update(leagueRefs[2],{teams:newTeams});
+                }
+                if(changedHistory)tx.update(leagueRefs[0],{playerTransferHistory:updatedHistory});
+                totalRoster=changedRoster;totalHistory=changedHistory;
             });
-            backupStatus(changed ? '✅ Recuperación guardada. El bot y la página verán las estadísticas corregidas al leer Firebase.' : '✅ Estas estadísticas ya estaban recuperadas. No se modificó nada.');
-            if (changed) alert('✅ Estadísticas verificadas de Putricio recuperadas. El resto de equipos quedó intacto.');
-        } catch(e) {
-            console.error('Error recuperando estadísticas verificadas de Chivas:',e);
-            backupStatus('❌ No se modificó nada: '+(e?.message || 'Error de Firebase.'));
+            backupStatus(`✅ Recuperación finalizada. Plantilla: ${totalRoster} jugador(es); historial: ${totalHistory} registro(s). No se modificaron otros equipos.`);
+            alert(`✅ Reparación de Chivas completada.\nPlantilla: ${totalRoster} jugador(es).\nHistorial: ${totalHistory} registro(s).\n\nVerifica los rankings y presupuestos al actualizar.`);
+        }catch(error){
+            console.error('Reparación verificada de estadísticas de Chivas:',error);
+            backupStatus('❌ No se completó la reparación: '+(error?.message||'error de Firebase'));
         }
     };
 
@@ -12313,6 +12379,19 @@ escudos/imagen2.png"></textarea>
             if (ids.size !== 1 || occupiedNames.has(name)) continue;
             const [id] = ids;
             if (currentById.has(id)) verified.set(name,id);
+        }
+        // Identidad confirmada por la directiva el 09/12/2026:
+        // gabx_montana (nombre en las incidencias de Chivas) = Scarface7872.
+        // Vinculación mediante la cuenta de Discord, nunca por similitud de nombre.
+        const legacyChivasName = 'gabx_montana';
+        const scarfaceDiscordId = '1260040727015194625';
+        const currentScarface = currentById.get(scarfaceDiscordId);
+        const occupying = occupiedNames.get(legacyChivasName);
+        const historic = historyByName.get(legacyChivasName);
+        const noNameConflict = (!occupying || (occupying.size === 1 && occupying.has(scarfaceDiscordId)))
+            && (!historic || (historic.size === 1 && historic.has(scarfaceDiscordId)));
+        if (currentScarface && noNameConflict) {
+            verified.set(legacyChivasName, scarfaceDiscordId);
         }
         return verified;
     }
