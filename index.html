@@ -8612,7 +8612,7 @@ escudos/imagen2.png"></textarea>
         <div class="card" style="margin-bottom: 24px; border-color: rgba(239, 68, 68, 0.4); background: #FFF5F5;">
             <h3 style="color: var(--laliga-red);">⚡ Restablecer Estadísticas de Jugadores</h3>
             <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 16px;">Pone a cero los goles, asistencias y paradas de todos los jugadores de la división actual sin borrar los partidos.</p>
-            <button class="action-btn" style="background: var(--laliga-red);" onclick="resetPlayerStatsOnly()">🔄 Resetear Goles, Asistencias y Paradas</button>
+            <!-- Reset global de estadísticas desactivado: valores de carrera permanentes. -->
         </div>
 
         <div class="card">
@@ -12362,6 +12362,12 @@ escudos/imagen2.png"></textarea>
             for (const p of (team.roster || [])) {
                 const id = String(p.discordId || '').trim(), name = ligaStatsNormalize(p.name);
                 if (id) currentById.set(id, p);
+                for(const oldName of (Array.isArray(p.robloxAliases)?p.robloxAliases:[])){
+                    const old=ligaStatsNormalize(oldName);
+                    if(!old||!id)continue;
+                    if(!historyByName.has(old))historyByName.set(old,new Set());
+                    historyByName.get(old).add(id);
+                }
                 if (name) {
                     if (!occupiedNames.has(name)) occupiedNames.set(name,new Set());
                     occupiedNames.get(name).add(id || 'sin-id');
@@ -12370,9 +12376,13 @@ escudos/imagen2.png"></textarea>
         }
         for (const h of (appData?.playerTransferHistory || [])) {
             const name = ligaStatsNormalize(h?.name), id = String(h?.discordId || '').trim();
-            if (!name || !id) continue;
-            if (!historyByName.has(name)) historyByName.set(name,new Set());
-            historyByName.get(name).add(id);
+            if (!id) continue;
+            for(const knownName of [h.name,...(Array.isArray(h.robloxAliases)?h.robloxAliases:[])]){
+                const alias=ligaStatsNormalize(knownName);
+                if(!alias)continue;
+                if(!historyByName.has(alias))historyByName.set(alias,new Set());
+                historyByName.get(alias).add(id);
+            }
         }
         const verified = new Map();
         for (const [name, ids] of historyByName) {
@@ -12398,12 +12408,12 @@ escudos/imagen2.png"></textarea>
     function ligaEventBelongsToPlayer(ev,player,aliases) {
         if (!ev || !player) return false;
         const eventName = ligaStatsNormalize(ev.playerName);
-        if (!eventName) return false;
-        if (eventName === ligaStatsNormalize(player.name)) return true;
         const id = String(player.discordId || '').trim();
-        if (!id) return false;
-        if (ev.discordId && String(ev.discordId)===id) return true;
-        return aliases.get(eventName) === id;
+        if(ev.discordId)return !!id && String(ev.discordId)===id;
+        if(String(ev.playerId||'').startsWith('discord:'))return !!id && String(ev.playerId)===`discord:${id}`;
+        if(!eventName)return false;
+        if(id && aliases.get(eventName)===id)return true;
+        return eventName===ligaStatsNormalize(player.name);
     }
     // Registro por jugador/club, tanto para comparar cambios en incidencias como para evitar
     // que una modificación en un partido ponga a cero toda la plantilla de una división.
@@ -12414,8 +12424,7 @@ escudos/imagen2.png"></textarea>
             const team = teams.get(String(ev.teamId));
             if (!team) continue;
             const roster = team.roster || [];
-            const player = roster.find(p=>ligaStatsNormalize(p.name)===ligaStatsNormalize(ev.playerName))
-                || roster.find(p=>ligaEventBelongsToPlayer(ev,p,aliases));
+            const player = roster.find(p=>ligaEventBelongsToPlayer(ev,p,aliases));
             if (!player) continue;
             const key = String(team.id)+'\u0000'+(player.discordId ? 'discord:'+String(player.discordId) : 'name:'+ligaStatsNormalize(player.name));
             const stats = totals.get(key) || {goals:0,assists:0,saves:0};
@@ -12839,7 +12848,7 @@ escudos/imagen2.png"></textarea>
             // Solo mostrar incidencias cuyo jugador pertenece al equipo seleccionado.
             const validEvent = ev => {
                 const team = divData.teams.find(t => String(t.id) === String(ev.teamId));
-                return !!(team && Array.isArray(team.roster) && team.roster.some(p => p.name === ev.playerName));
+                return !!(team && Array.isArray(team.roster) && team.roster.some(p=>ligaEventBelongsToPlayer(ev,p,ligaVerifiedAliases())));
             };
             let homeEventsList = m.events.filter(ev => ev.teamId == home.id && validEvent(ev));
             let awayEventsList = m.events.filter(ev => ev.teamId == away.id && validEvent(ev));
@@ -12856,9 +12865,10 @@ escudos/imagen2.png"></textarea>
                     // Ocultar jugadores ya registrados en otra fila del mismo equipo.
                     // Conservar la selección de esta fila para poder editarla.
                     const occupied = new Set(m.events.filter((other, idx) => idx !== evIdx && String(other.teamId) === String(ev.teamId)).map(other => other.playerName));
-                    let playersOpts = teamObj && teamObj.roster ? teamObj.roster.filter(p => p.name === ev.playerName || !occupied.has(p.name)).map(p => `<option value="${p.name}" ${p.name === ev.playerName ? 'selected' : ''}>${p.name}</option>`).join('') : '';
-                    // No atribuir silenciosamente a otro jugador una incidencia antigua mal asociada.
-                    if (!teamObj || !Array.isArray(teamObj.roster) || !teamObj.roster.some(p => p.name === ev.playerName)) {
+                    const eventOwner=teamObj?.roster?.find(p=>ligaEventBelongsToPlayer(ev,p,ligaVerifiedAliases()));
+                    let playersOpts = teamObj && teamObj.roster ? teamObj.roster.filter(p => p===eventOwner || !occupied.has(p.name)).map(p => `<option value="${p.name}" ${p===eventOwner ? 'selected' : ''}>${p.name}</option>`).join('') : '';
+                    // Si el jugador ya no está en la plantilla, no reasignar su incidencia.
+                    if (!eventOwner) {
                         playersOpts = `<option value="" selected disabled>⚠️ Corregir jugador (${String(ev.playerName || 'sin nombre').replace(/</g,'&lt;').replace(/>/g,'&gt;')})</option>` + playersOpts;
                     }
 
@@ -13091,6 +13101,8 @@ escudos/imagen2.png"></textarea>
             match.events.push({
                 teamId: defaultTeamId,
                 playerName: defaultPlayer,
+                discordId:team?.roster?.find(p=>p.name===defaultPlayer)?.discordId||null,
+                playerId:team?.roster?.find(p=>p.name===defaultPlayer)?.playerId||null,
                 goals: 0,
                 assists: 0,
                 saves: 0
@@ -13116,6 +13128,8 @@ escudos/imagen2.png"></textarea>
                 if (!available) { alert('No hay jugadores disponibles en ese equipo.'); renderMatches(); return; }
                 match.events[evIdx].teamId = val;
                 match.events[evIdx].playerName = available.name;
+                match.events[evIdx].discordId = available.discordId||null;
+                match.events[evIdx].playerId = available.playerId||null;
             } else {
                 if (field === 'playerName' && match.events.some((other, idx) => idx !== evIdx && String(other.teamId) === String(match.events[evIdx].teamId) && other.playerName === val)) {
                     alert('Ese jugador ya tiene una incidencia registrada en este partido.');
@@ -13123,6 +13137,12 @@ escudos/imagen2.png"></textarea>
                     return;
                 }
                 match.events[evIdx][field] = val;
+                if(field==='playerName'){
+                    const team=divData.teams.find(t=>String(t.id)===String(match.events[evIdx].teamId));
+                    const player=team?.roster?.find(p=>p.name===val);
+                    match.events[evIdx].discordId=player?.discordId||null;
+                    match.events[evIdx].playerId=player?.playerId||null;
+                }
             }
             openMatchEventsBoxes[matchId] = true; 
             recalculateAllPlayerStats();
@@ -13354,7 +13374,7 @@ escudos/imagen2.png"></textarea>
         container.innerHTML = team.roster.map((player, idx) => `
             <div class="roster-item" id="roster-row-${idx}">
                 <input type="number" class="num-input" value="${player.num}" placeholder="#" ${!isAdmin ? 'disabled' : ''} oninput="updateRosterFieldSilent(${idx}, 'num', this.value)">
-                <input type="text" class="name-input" value="${!isAdmin && player.discordName ? `${player.discordName} (${player.name})` : player.name}" placeholder="Roblox Username" ${!isAdmin ? 'disabled' : ''} oninput="updateRosterFieldSilent(${idx}, 'name', this.value)">
+                <input type="text" class="name-input" value="${!isAdmin && player.discordName ? `${player.discordName} (${player.name})` : player.name}" placeholder="Roblox Username" ${!isAdmin ? 'disabled' : ''} title="${player.discordId ? 'Roblox editable; el ID de Discord permanece fijo y conserva el historial' : 'Jugador sin Discord vinculado'}" onchange="updateRosterFieldSilent(${idx}, 'name', this.value)">
                 ${isAdmin && player.discordName ? `<span style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap;" title="Discord (Roblox)">${player.discordName} (${player.name})</span>` : ``}
                 <select class="pos-select" ${!isAdmin ? 'disabled' : ''} onchange="updateRosterFieldSilent(${idx}, 'pos', this.value)">
                     <option value="POR" ${player.pos==='POR'?'selected':''}>POR</option>
@@ -13362,9 +13382,9 @@ escudos/imagen2.png"></textarea>
                     <option value="MED" ${player.pos==='MED'?'selected':''}>MED</option>
                     <option value="DEL" ${player.pos==='DEL'?'selected':''}>DEL</option>
                 </select>
-                <div class="stat-box-roster" title="${isAdmin ? 'Editar cifra almacenada. Total de carrera: ' + rosterStat(player,'goals').total : 'Total de carrera: ' + rosterStat(player,'goals').total}">⚽ <input type="number" class="stat-input-roster" value="${rosterStat(player,'goals').input}" min="0" ${!isAdmin ? 'disabled' : ''} oninput="updateRosterFieldSilent(${idx}, 'goals', this.value)">${isAdmin ? `<small style="font-size:0.63rem;color:var(--text-muted);white-space:nowrap;" title="Total histórico (solo lectura)">Σ${rosterStat(player,'goals').total}</small>` : ''}</div>
-                <div class="stat-box-roster" title="${isAdmin ? 'Editar cifra almacenada. Total de carrera: ' + rosterStat(player,'assists').total : 'Total de carrera: ' + rosterStat(player,'assists').total}">🎯 <input type="number" class="stat-input-roster" value="${rosterStat(player,'assists').input}" min="0" ${!isAdmin ? 'disabled' : ''} oninput="updateRosterFieldSilent(${idx}, 'assists', this.value)">${isAdmin ? `<small style="font-size:0.63rem;color:var(--text-muted);white-space:nowrap;" title="Total histórico (solo lectura)">Σ${rosterStat(player,'assists').total}</small>` : ''}</div>
-                <div class="stat-box-roster" title="${isAdmin ? 'Editar cifra almacenada. Total de carrera: ' + rosterStat(player,'saves').total : 'Total de carrera: ' + rosterStat(player,'saves').total}">🧤 <input type="number" class="stat-input-roster" value="${rosterStat(player,'saves').input}" min="0" ${!isAdmin ? 'disabled' : ''} oninput="updateRosterFieldSilent(${idx}, 'saves', this.value)">${isAdmin ? `<small style="font-size:0.63rem;color:var(--text-muted);white-space:nowrap;" title="Total histórico (solo lectura)">Σ${rosterStat(player,'saves').total}</small>` : ''}</div>
+                <div class="stat-box-roster" title="${isAdmin ? 'Editar cifra almacenada. Total de carrera: ' + rosterStat(player,'goals').total : 'Total de carrera: ' + rosterStat(player,'goals').total}">⚽ <input type="number" class="stat-input-roster" value="${rosterStat(player,'goals').input}" min="0" ${!isAdmin ? 'disabled' : ''} onchange="updateRosterFieldSilent(${idx}, 'goals', this.value)">${isAdmin ? `<small style="font-size:0.63rem;color:var(--text-muted);white-space:nowrap;" title="Total histórico (solo lectura)">Σ${rosterStat(player,'goals').total}</small>` : ''}</div>
+                <div class="stat-box-roster" title="${isAdmin ? 'Editar cifra almacenada. Total de carrera: ' + rosterStat(player,'assists').total : 'Total de carrera: ' + rosterStat(player,'assists').total}">🎯 <input type="number" class="stat-input-roster" value="${rosterStat(player,'assists').input}" min="0" ${!isAdmin ? 'disabled' : ''} onchange="updateRosterFieldSilent(${idx}, 'assists', this.value)">${isAdmin ? `<small style="font-size:0.63rem;color:var(--text-muted);white-space:nowrap;" title="Total histórico (solo lectura)">Σ${rosterStat(player,'assists').total}</small>` : ''}</div>
+                <div class="stat-box-roster" title="${isAdmin ? 'Editar cifra almacenada. Total de carrera: ' + rosterStat(player,'saves').total : 'Total de carrera: ' + rosterStat(player,'saves').total}">🧤 <input type="number" class="stat-input-roster" value="${rosterStat(player,'saves').input}" min="0" ${!isAdmin ? 'disabled' : ''} onchange="updateRosterFieldSilent(${idx}, 'saves', this.value)">${isAdmin ? `<small style="font-size:0.63rem;color:var(--text-muted);white-space:nowrap;" title="Total histórico (solo lectura)">Σ${rosterStat(player,'saves').total}</small>` : ''}</div>
                 ${isAdmin ? `<button type="button" class="transfer-player-btn" title="Transferir a otro equipo" onclick="transferRosterPlayer(${idx})">⇄ Transferir</button>` : ``}
                 ${isAdmin ? `<button style="background:transparent; border:none; color:var(--laliga-red); cursor:pointer; font-size:1.2rem; margin-left:4px;" onclick="deletePlayer(${idx})">&times;</button>` : ``}
             </div>
@@ -13375,10 +13395,31 @@ escudos/imagen2.png"></textarea>
         if (!isAdmin) return;
         const team = appData[currentDiv].teams.find(t => t.id === activeTeamId);
         if (team && team.roster[idx]) {
-            if (field === 'name' || field === 'pos') {
+            if (field === 'name') {
+                // Roblox es editable; el ID de Discord es la identidad permanente.
+                const player=team.roster[idx];
+                const nextName=String(value||'').trim();
+                if(!nextName)return;
+                if(ligaStatsNormalize(nextName)!==ligaStatsNormalize(player.name)){
+                    // Impide que una incidencia antigua se atribuya a dos Discord diferentes.
+                    for(const d of [1,2,3])for(const club of (appData[d]?.teams||[]))
+                      if((club.roster||[]).some(other=>other!==player && ligaStatsNormalize(other.name)===ligaStatsNormalize(nextName))){
+                        alert('Ese Roblox ya está registrado a otro jugador.');
+                        return;
+                      }
+                    const aliases=Array.isArray(player.robloxAliases)?[...player.robloxAliases]:[];
+                    if(player.name && !aliases.some(a=>ligaStatsNormalize(a)===ligaStatsNormalize(player.name)))aliases.push(player.name);
+                    player.robloxAliases=aliases;
+                    player.name=nextName;
+                }
+            } else if (field === 'pos') {
                 team.roster[idx][field] = value;
             } else {
-                team.roster[idx][field] = parseInt(value) || 0;
+                // Nunca interpretar un campo borrado temporalmente como 0.
+                if (String(value).trim()==='') return;
+                const parsed=Number(value);
+                if (!Number.isFinite(parsed) || parsed<0 || !Number.isInteger(parsed)) return;
+                team.roster[idx][field] = parsed;
             }
             triggerAutoSave();
         }
@@ -13430,13 +13471,21 @@ escudos/imagen2.png"></textarea>
         if (!player.playerId && !player.uid) player.playerId = 'transfer-' + Date.now() + '-' + Math.random().toString(36).slice(2,9);
         if (!Array.isArray(appData.playerTransferHistory)) appData.playerTransferHistory = [];
         appData.playerTransferHistory.push({
-            playerId: player.playerId ?? null, uid: player.uid ?? null,
-            name: player.name, pos: player.pos, originDiv, originTeamId: origin.id,
+            playerId: player.playerId ?? (player.discordId ? `discord:${player.discordId}` : null), discordId: player.discordId || null, uid: player.uid ?? null,
+            name: player.name, robloxAliases: Array.isArray(player.robloxAliases)?player.robloxAliases:[], pos: player.pos, originDiv, originTeamId: origin.id,
             originTeamName: origin.name, destinationDiv: dest.div, destinationTeamId: dest.team.id,
-            goals: Number(player.goals)||0, assists: Number(player.assists)||0,
-            saves: Number(player.saves)||0, date: new Date().toISOString()
+            // Guardar solo lo producido en este club, no duplicar el arrastre anterior.
+            goals: Math.max(0,(Number(player.goals)||0)-(Number(player.transferCarry?.goals)||0)),
+            assists: Math.max(0,(Number(player.assists)||0)-(Number(player.transferCarry?.assists)||0)),
+            saves: Math.max(0,(Number(player.saves)||0)-(Number(player.transferCarry?.saves)||0)),
+            date: new Date().toISOString()
         });
-        const moved = {...player, goals:0, assists:0, saves:0};
+        // El fichaje conserva los acumulados. transferCarry marca lo previo
+        // para no contarlo dos veces en premios ni en el valor de mercado.
+        const lifetime={goals:Math.max(0,Number(player.goals)||0),assists:Math.max(0,Number(player.assists)||0),saves:Math.max(0,Number(player.saves)||0)};
+        const valueFromStats=5000000+lifetime.goals*500000+lifetime.assists*400000+lifetime.saves*350000;
+        const moved={...player, ...lifetime, transferCarry:{...lifetime},
+            marketBaseValue:Math.max(Number(player.marketBaseValue)||5000000,valueFromStats)};
         origin.roster.splice(idx,1);
         if (!Array.isArray(dest.team.roster)) dest.team.roster=[];
         dest.team.roster.push(moved);
@@ -13500,17 +13549,7 @@ escudos/imagen2.png"></textarea>
 
     window.resetPlayerStatsOnly = function() {
         if (!isAdmin) return;
-        let confirmText = prompt(`⚠️ ATENCIÓN: Estás a punto de vaciar las incidencias de todos los partidos en la ${currentDiv}ª División.\nEscribe "RESET" para confirmar:`);
-        if (confirmText === "RESET") {
-            const divData = appData[currentDiv];
-            if (divData && divData.matches) {
-                divData.matches.forEach(m => { m.events = []; });
-                recalculateAllPlayerStats();
-                triggerAutoSave();
-                renderAll();
-                alert('¡Estadísticas de jugadores restablecidas con éxito!');
-            }
-        }
+        alert('Las estadísticas de carrera son permanentes. Este reinicio fue deshabilitado para evitar pérdidas accidentales; corrige incidencias específicas si son incorrectas.');
     };
 
     // Reinicio seguro de una sola división: conserva clubs, plantillas y economía.
@@ -13528,7 +13567,8 @@ escudos/imagen2.png"></textarea>
         if (![1, 2, 3].includes(division)) return;
         const confirmation = prompt(
             `⚠️ REINICIO DE ${division}ª DIVISIÓN\n\n` +
-            'Se borrarán los resultados e incidencias, los puntos y las estadísticas de jugadores de ESTA división.\n' +
+            'Se borrarán los resultados e incidencias y los puntos de ESTA división.\n' +
+            'Las estadísticas acumuladas y valor de cada jugador SE CONSERVARÁN.\n' +
             'Las jornadas volverán a empezar desde la 1.\n\n' +
             'SE CONSERVAN los 16 clubes, sus escudos, plantillas, roles y presupuestos.\n' +
             'No se tocarán las otras divisiones ni las competiciones.\n\n' +
@@ -13542,21 +13582,8 @@ escudos/imagen2.png"></textarea>
         if (topButton) topButton.disabled = true;
         const expected = effectiveRawDivisionParts[division];
         const resetAt = new Date().toISOString();
-        // Congelar el valor actual del jugador ANTES de poner a cero sus
-        // contadores. De esta forma el bot no pierde el valor que ya tenía,
-        // ni deja bloqueados los goles nuevos por un transferCarry antiguo.
-        const statsNum = (p, f) => Math.max(0, Number(p?.[f]) || 0);
-        const statsEarnings = p => statsNum(p,'goals')*500000 + statsNum(p,'assists')*400000 + statsNum(p,'saves')*350000;
-        const resetPlayer = player => {
-            const carry = player.transferCarry || {};
-            const previousBase = Number(player.marketBaseValue);
-            const base = Math.max(Number.isFinite(previousBase) && previousBase >= 5000000 ? previousBase : 5000000,
-                5000000 + statsEarnings(carry));
-            const stage = Object.fromEntries(['goals','assists','saves'].map(f => [f, Math.max(0,statsNum(player,f)-statsNum(carry,f))]));
-            const preservedValue = base + statsEarnings(stage);
-            return {...player, goals:0, assists:0, saves:0,
-                transferCarry:{goals:0,assists:0,saves:0}, marketBaseValue:preservedValue};
-        };
+        // Los acumulados de carrera y el nombre registrado son permanentes.
+        // Solo se reinician calendario, marcadores y puntos de la división.
         try {
             if (!expected) throw new Error('No se cargó la división. Recarga la página.');
             // Firebase compara el documento con el que estábamos viendo: si el bot
@@ -13581,9 +13608,7 @@ escudos/imagen2.png"></textarea>
                         excludedHistoricalFixtures: team.excludedHistoricalFixtures.filter(key =>
                             !String(key).startsWith(`${division}:`))
                     } : {}),
-                    ...(Array.isArray(team.roster) ? {
-                        roster: team.roster.map(resetPlayer)
-                    } : {})
+
                 }));
                 const matches = generateRoundRobin(teams);
                 // Las 120 jornadas/encuentros de 16 clubes se actualizan de manera atómica
