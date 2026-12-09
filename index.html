@@ -7513,6 +7513,7 @@ html body:has(#tab-copa-segunda.active) .top-bar .header-navigation #btn-div-3.a
   <p style="font-size:13px;opacity:.85">Descarga o restaura el documento principal <code>liga/general_data</code>. No incluye otras colecciones del bot. Guarda el JSON en un lugar seguro.</p>
   <div style="display:flex;flex-wrap:wrap;gap:10px">
     <button class="btn-div btn-admin" onclick="downloadLeagueBackup()">⬇ Descargar copia JSON</button>
+    <button class="btn-div btn-admin" onclick="repairChivasVerifiedStats()" title="Solo repara cifras contrastadas con las incidencias históricas, sin restaurar el JSON completo.">🩺 Recuperar stats verificadas de Chivas</button>
     <button class="btn-div btn-admin" onclick="document.getElementById('backup-file').click()">⬆ Restaurar copia JSON</button>
     <input type="file" id="backup-file" accept=".json,application/json" style="display:none" onchange="restoreLeagueBackup(this)">
   </div>
@@ -9275,6 +9276,58 @@ escudos/imagen2.png"></textarea>
             backupStatus('Copia descargada. Guárdala en un lugar seguro.');
         } catch(e) { console.error('Error descargando respaldo',e); backupStatus('Error: '+e.message); }
     };
+    // Reparación acotada e idempotente del registro de Chivas que conserva incidencias antiguas.
+    // No importa todo el JSON: una transacción solo modifica la plantilla de Segunda.
+    window.repairChivasVerifiedStats = async function() {
+        if (!isAdmin) return alert('Activa el acceso Administrador.');
+        if (!leagueReady || isInitialLoading || leagueSaveInProgress || hasPendingDivisionEdits())
+            return alert('Espera a que termine de cargar y guardar la liga, y vuelve a intentarlo.');
+        const division = appData[2];
+        const team = (division?.teams || []).find(t=>String(t.id)==='9' && ligaStatsNormalize(t.name)==='chivas');
+        const discordId = '1414332832687329322';
+        const legacyName = 'fb3bob';
+        const player = team?.roster?.find(p=>String(p.discordId)===discordId && ligaStatsNormalize(p.name)==='putricio');
+        if (!team || !player || ligaVerifiedAliases().get(legacyName)!==discordId) {
+            return alert('No se pudo verificar el equipo, la identidad histórica o el jugador actual. No se modificó nada.');
+        }
+        const verified = {goals:0,assists:0,saves:0};
+        for (const match of (division.matches || [])) for (const ev of (Array.isArray(match.events)?match.events:[])) {
+            if (String(ev.teamId)!=='9' || ligaStatsNormalize(ev.playerName)!==legacyName) continue;
+            for (const f of ['goals','assists','saves']) verified[f] += Math.max(0,Number(ev[f])||0);
+        }
+        if (verified.goals < 25 || verified.assists < 11 || verified.saves < 4) {
+            return alert('El historial actual ya no coincide con el respaldo del 9 de diciembre. No se ha modificado nada.');
+        }
+        if (!confirm(`Recuperar estadísticas de Putricio (antes fb3bob) en Chivas desde incidencias comprobadas:\n⚽ ${verified.goals} goles · 🎯 ${verified.assists} asistencias · 🧤 ${verified.saves} atajadas\n\nNo se modificarán los demás clubes, partidos, presupuestos ni el historial. ¿Confirmas?`)) return;
+        backupStatus('Comprobando el registro actual de Chivas en Firebase...');
+        try {
+            let changed = false;
+            await runTransaction(db,async tx=>{
+                const snap = await tx.get(leagueRefs[2]);
+                if (!snap.exists()) throw new Error('No existe la Segunda División en Firebase.');
+                const live = snap.data(), teams = live.teams || [];
+                const index = teams.findIndex(t=>String(t.id)==='9' && ligaStatsNormalize(t.name)==='chivas');
+                if (index < 0) throw new Error('Chivas ya no está en la plaza esperada.');
+                const roster = teams[index].roster || [];
+                const playerIndex = roster.findIndex(p=>String(p.discordId)===discordId && ligaStatsNormalize(p.name)==='putricio');
+                if (playerIndex<0) throw new Error('La identidad del jugador cambió. No se realizará la recuperación.');
+                const previousPlayer = roster[playerIndex];
+                const nextPlayer = {...previousPlayer};
+                for (const f of ['goals','assists','saves']) nextPlayer[f] = Math.max(0, Number(nextPlayer[f])||0, verified[f]);
+                if (['goals','assists','saves'].every(f=>nextPlayer[f]===(Number(previousPlayer[f])||0))) return;
+                const nextRoster = [...roster];nextRoster[playerIndex]=nextPlayer;
+                const nextTeams = [...teams];nextTeams[index]={...teams[index],roster:nextRoster};
+                tx.update(leagueRefs[2],{teams:nextTeams});
+                changed = true;
+            });
+            backupStatus(changed ? '✅ Recuperación guardada. El bot y la página verán las estadísticas corregidas al leer Firebase.' : '✅ Estas estadísticas ya estaban recuperadas. No se modificó nada.');
+            if (changed) alert('✅ Estadísticas verificadas de Putricio recuperadas. El resto de equipos quedó intacto.');
+        } catch(e) {
+            console.error('Error recuperando estadísticas verificadas de Chivas:',e);
+            backupStatus('❌ No se modificó nada: '+(e?.message || 'Error de Firebase.'));
+        }
+    };
+
     window.restoreLeagueBackup = async function (input) {
         const file = input.files && input.files[0];
         input.value='';
@@ -9621,15 +9674,8 @@ escudos/imagen2.png"></textarea>
         });
         if (!resultsChanged) return divisionWithoutMatchResults(snapshot);
 
-        const computed = new Map();
-        for (const match of (value.matches || [])) {
-            for (const ev of (match.events || [])) {
-                const key = String(ev.teamId) + '\u0000' + String(ev.playerName);
-                const totals = computed.get(key) || {goals:0,assists:0,saves:0};
-                for (const stat of ['goals','assists','saves']) totals[stat] += Number(ev[stat]) || 0;
-                computed.set(key, totals);
-            }
-        }
+        const before = ligaRosterEventLedger(value,previous.matches || []);
+        const after = ligaRosterEventLedger(value,value.matches || []);
         const oldTeams = new Map((previous.teams || []).map(t => [String(t.id), t]));
         // Solo revertir para la comparación si TODOS los valores estadísticos
         // coinciden exactamente con los totales derivados de las incidencias.
@@ -9643,8 +9689,10 @@ escudos/imagen2.png"></textarea>
             for (const player of (team.roster || [])) {
                 const old = oldRoster.get(identify(player));
                 if (!old) { purelyCalculated = false; break; }
-                const expected = computed.get(String(team.id) + '\u0000' + String(player.name)) || {goals:0,assists:0,saves:0};
-                if (['goals','assists','saves'].some(stat => (Number(player[stat]) || 0) !== expected[stat])) {
+                const key = ligaRosterLedgerKey(team,player);
+                if (['goals','assists','saves'].some(stat =>
+                    (Number(player[stat]) || 0) !== Math.max(0,(Number(old[stat])||0)
+                        +(after.get(key)?.[stat]||0)-(before.get(key)?.[stat]||0)))) {
                     purelyCalculated = false; break;
                 }
                 rows.push({player,old});
@@ -12237,6 +12285,70 @@ escudos/imagen2.png"></textarea>
         animateCounters();
     }
 
+    // Identidades confirmadas por Discord: evitar perder incidencias cuando cambia Roblox.
+    // Nunca asociar un apodo antiguo si pertenece a varios Discord o está ocupado por otro jugador.
+    function ligaStatsNormalize(value) {
+        return String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ');
+    }
+    function ligaVerifiedAliases() {
+        const currentById = new Map(), occupiedNames = new Map(), historyByName = new Map();
+        for (const div of [1,2,3]) for (const team of (appData?.[div]?.teams || [])) {
+            for (const p of (team.roster || [])) {
+                const id = String(p.discordId || '').trim(), name = ligaStatsNormalize(p.name);
+                if (id) currentById.set(id, p);
+                if (name) {
+                    if (!occupiedNames.has(name)) occupiedNames.set(name,new Set());
+                    occupiedNames.get(name).add(id || 'sin-id');
+                }
+            }
+        }
+        for (const h of (appData?.playerTransferHistory || [])) {
+            const name = ligaStatsNormalize(h?.name), id = String(h?.discordId || '').trim();
+            if (!name || !id) continue;
+            if (!historyByName.has(name)) historyByName.set(name,new Set());
+            historyByName.get(name).add(id);
+        }
+        const verified = new Map();
+        for (const [name, ids] of historyByName) {
+            if (ids.size !== 1 || occupiedNames.has(name)) continue;
+            const [id] = ids;
+            if (currentById.has(id)) verified.set(name,id);
+        }
+        return verified;
+    }
+    function ligaEventBelongsToPlayer(ev,player,aliases) {
+        if (!ev || !player) return false;
+        const eventName = ligaStatsNormalize(ev.playerName);
+        if (!eventName) return false;
+        if (eventName === ligaStatsNormalize(player.name)) return true;
+        const id = String(player.discordId || '').trim();
+        if (!id) return false;
+        if (ev.discordId && String(ev.discordId)===id) return true;
+        return aliases.get(eventName) === id;
+    }
+    // Registro por jugador/club, tanto para comparar cambios en incidencias como para evitar
+    // que una modificación en un partido ponga a cero toda la plantilla de una división.
+    function ligaRosterEventLedger(division, matches) {
+        const teams = new Map((division?.teams || []).map(t=>[String(t.id),t]));
+        const aliases = ligaVerifiedAliases(), totals = new Map();
+        for (const m of (matches || [])) for (const ev of (Array.isArray(m.events) ? m.events : [])) {
+            const team = teams.get(String(ev.teamId));
+            if (!team) continue;
+            const roster = team.roster || [];
+            const player = roster.find(p=>ligaStatsNormalize(p.name)===ligaStatsNormalize(ev.playerName))
+                || roster.find(p=>ligaEventBelongsToPlayer(ev,p,aliases));
+            if (!player) continue;
+            const key = String(team.id)+'\u0000'+(player.discordId ? 'discord:'+String(player.discordId) : 'name:'+ligaStatsNormalize(player.name));
+            const stats = totals.get(key) || {goals:0,assists:0,saves:0};
+            for (const f of ['goals','assists','saves']) stats[f] += Math.max(0,Number(ev[f]) || 0);
+            totals.set(key,stats);
+        }
+        return totals;
+    }
+    function ligaRosterLedgerKey(team,player) {
+        return String(team.id)+'\u0000'+(player.discordId ? 'discord:'+String(player.discordId) : 'name:'+ligaStatsNormalize(player.name));
+    }
+
     // Estadísticas oficiales visibles: derivadas de incidencias sin alterar Firebase.
     // La cifra guardada se respeta cuando es superior (historial/manual/traspasos).
     function leagueOfficialStats(div, team, player) {
@@ -12244,17 +12356,15 @@ escudos/imagen2.png"></textarea>
         const result = Object.fromEntries(fields.map(f => [f,Math.max(0,Number(player?.[f])||0)]));
         const division = appData?.[div];
         if (!division || !team || !player) return result;
-        const normalized = name => String(name||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/\s+/g,' ');
-        const playerKey = normalized(player.name);
-        const teamId = String(team.id);
+        const aliases = ligaVerifiedAliases();
         const totals = {goals:0,assists:0,saves:0};
-        for (const match of (division.matches||[])) {
-            for (const ev of (Array.isArray(match.events)?match.events:[])) {
-                if (String(ev.teamId)!==teamId || normalized(ev.playerName)!==playerKey) continue;
-                for (const f of fields) totals[f] += Math.max(0,Number(ev[f])||0);
+        for (const match of (division.matches || [])) {
+            for (const ev of (Array.isArray(match.events) ? match.events : [])) {
+                if (String(ev.teamId)!==String(team.id) || !ligaEventBelongsToPlayer(ev,player,aliases)) continue;
+                for (const f of fields) totals[f] += Math.max(0,Number(ev[f]) || 0);
             }
         }
-        for(const f of fields) result[f] = Math.max(result[f],totals[f]);
+        for (const f of fields) result[f] = Math.max(result[f],totals[f]);
         return result;
     }
 
@@ -12271,6 +12381,12 @@ escudos/imagen2.png"></textarea>
         // con fichajes posteriores del mismo usuario.
         const normalized = name => String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
         const numeric = value => Math.max(0,Number(value)||0);
+        const verifiedAliases = ligaVerifiedAliases();
+        const currentNamesByDiscord = new Map();
+        for (const div of [1,2,3]) for (const team of (appData[div]?.teams||[])) {
+            for (const p of (team.roster||[])) if (p.discordId) currentNamesByDiscord.set(String(p.discordId),p.name);
+        }
+        const canonicalName = name => currentNamesByDiscord.get(verifiedAliases.get(normalized(name))) || name;
         const playersByName = new Map();
         const currentClub = new Map();
         const stages = new Map();
@@ -12283,6 +12399,7 @@ escudos/imagen2.png"></textarea>
             }
         }
         const ensure = (name,team) => {
+            name = canonicalName(name);
             const key=normalized(name);
             if(!key)return null;
             if(!playersByName.has(key)) playersByName.set(key,{name,teamName:team?.name||'Equipo anterior',teamLogo:team?.logo||'',goals:0,assists:0,saves:0});
@@ -12291,6 +12408,7 @@ escudos/imagen2.png"></textarea>
         // Un tramo = mismo jugador y mismo equipo dentro de esta división.
         // Comparamos incidencias, histórico y etapa actual para no contar dos veces.
         const stage = (name,teamId,team) => {
+            name = canonicalName(name);
             const key=normalized(name);
             if(!key)return null;
             ensure(name,team);
@@ -12514,33 +12632,27 @@ escudos/imagen2.png"></textarea>
 
     function recalculateAllPlayerStats() {
         const divData = appData[currentDiv];
-        if (!divData || !divData.teams) return;
-
-        divData.teams.forEach(t => {
-            if (t.roster) {
-                t.roster.forEach(p => {
-                    p.goals = 0;
-                    p.assists = 0;
-                    p.saves = 0;
-                });
+        if (!divData?.teams) return;
+        const previous = effectiveParts[currentDiv];
+        if (!previous?.teams) return; // Sin base confirmada, jamás vaciar estadísticas.
+        const before = ligaRosterEventLedger(divData,previous.matches || []);
+        const after = ligaRosterEventLedger(divData,divData.matches || []);
+        const previousTeams = new Map(previous.teams.map(t=>[String(t.id),t]));
+        for (const team of divData.teams) {
+            const original = previousTeams.get(String(team.id));
+            if (!original) continue;
+            const previousById = new Map((original.roster || []).filter(p=>p.discordId).map(p=>[String(p.discordId),p]));
+            for (const player of (team.roster || [])) {
+                const old = player.discordId ? previousById.get(String(player.discordId))
+                    : (original.roster || []).find(p=>ligaStatsNormalize(p.name)===ligaStatsNormalize(player.name) && !p.discordId);
+                if (!old) continue;
+                const key = ligaRosterLedgerKey(team,player);
+                for (const f of ['goals','assists','saves']) {
+                    const delta = (after.get(key)?.[f]||0)-(before.get(key)?.[f]||0);
+                    player[f] = Math.max(0,(Number(old[f])||0)+delta);
+                }
             }
-        });
-
-        divData.matches.forEach(m => {
-            if (m.events && Array.isArray(m.events)) {
-                m.events.forEach(ev => {
-                    let team = divData.teams.find(t => t.id == ev.teamId);
-                    if (team && team.roster) {
-                        let player = team.roster.find(p => p.name === ev.playerName);
-                        if (player) {
-                            player.goals = (player.goals || 0) + (parseInt(ev.goals) || 0);
-                            player.assists = (player.assists || 0) + (parseInt(ev.assists) || 0);
-                            player.saves = (player.saves || 0) + (parseInt(ev.saves) || 0);
-                        }
-                    }
-                });
-            }
-        });
+        }
     }
 
     function getGroupedTeamEventsHTML(eventsList) {
@@ -13094,10 +13206,16 @@ escudos/imagen2.png"></textarea>
         const norm = value => String(value || '').trim().normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').replace(/\s+/g, ' ');
         const num = value => Math.max(0, Number(value) || 0);
+        const verifiedAliases = ligaVerifiedAliases();
+        const currentNamesByDiscord = new Map();
+        for (const div of [1,2,3]) for (const team of (appData[div]?.teams||[])) {
+            for (const p of (team.roster||[])) if (p.discordId) currentNamesByDiscord.set(String(p.discordId),p.name);
+        }
+        const canonicalName = name => currentNamesByDiscord.get(verifiedAliases.get(norm(name))) || name;
         const stages = new Map();
         const result = new Map();
         const stageFor = (name, div, teamId) => {
-            const key = norm(name);
+            const key = norm(canonicalName(name));
             if (!key) return null;
             const stageKey = JSON.stringify([key, String(div), String(teamId)]);
             if (!stages.has(stageKey)) stages.set(stageKey, {
@@ -13691,6 +13809,17 @@ escudos/imagen2.png"></textarea>
         // Un ID persistente, cuando existe, tiene prioridad. Sin ID se agrupa por nombre
         // normalizado; nunca se suman dos veces los mismos eventos de torneo.
         const playerIdentity = p => p?.uid != null ? `uid:${p.uid}` : p?.playerId != null ? `id:${p.playerId}` : p?.discordId ? `id:discord:${p.discordId}` : `nombre:${normal(p?.name)}`;
+        const verifiedAliases = ligaVerifiedAliases();
+        const creditedLeagueStages = new Map();
+        const stageFor = (div,teamId,key) => {
+            const stageKey = `${div}|${String(teamId)}|${key}`;
+            if (!creditedLeagueStages.has(stageKey)) creditedLeagueStages.set(stageKey,{
+                credited:{goals:0,assists:0,saves:0},
+                recorded:{goals:0,assists:0,saves:0}
+            });
+            return creditedLeagueStages.get(stageKey);
+        };
+        const currentIdentityByDiscord = new Map();
         const ensurePlayer = (identity, name, team) => {
             if (!players.has(identity)) players.set(identity,{name,team:team.name,div:team.div,logo:team.logo,goals:0,assists:0,saves:0,pos:'',botaGoles:0,plataAsistencias:0,botaPuntos:0,plataPuntos:0,guanteAtajadas:0,guantePuntos:0});
             return players.get(identity);
@@ -13713,6 +13842,7 @@ escudos/imagen2.png"></textarea>
                 for (const p of (t.roster || [])) {
                     if (!p.name || !p.name.trim()) continue;
                     const key = playerIdentity(p);
+                    if (p.discordId) currentIdentityByDiscord.set(String(p.discordId),key);
                     const obj = ensurePlayer(key,p.name,team);
                     // Afiliación actual: siempre procede de la plantilla vigente.
                     obj.clubActual = {name:team.name, logo:team.logo, div:team.div};
@@ -13732,6 +13862,10 @@ escudos/imagen2.png"></textarea>
                     const atajadasLiga=Math.max(0, premiosNum(leagueStats.saves) - premiosNum(p.transferCarry?.saves));
                     obj.saves += atajadasLiga;
                     if(div===1 || div===2){obj.guanteAtajadas+=atajadasLiga;obj.guantePuntos+=atajadasLiga*(div===1?12:10);}
+                    const stage=stageFor(div,t.id,key);
+                    stage.credited.goals+=golesLiga;
+                    stage.credited.assists+=asistenciasLiga;
+                    stage.credited.saves+=atajadasLiga;
                     if (p.pos) obj.pos=p.pos;
                     playerAliases.set(`${div}|${t.id}|${normal(p.name)}`,key);
                 }
@@ -13756,9 +13890,51 @@ escudos/imagen2.png"></textarea>
             }
             p.saves += premiosNum(history.saves);
             if(origenDiv===1 || origenDiv===2){p.guanteAtajadas+=premiosNum(history.saves);p.guantePuntos+=premiosNum(history.saves)*(origenDiv===1?12:10);}
+            const stage=stageFor(history.originDiv,history.originTeamId,key);
+            for(const f of ['goals','assists','saves']) stage.credited[f]+=premiosNum(history[f]);
             if (history.pos && !p.pos) p.pos=history.pos;
             // Permite asignar premios de liga al club anterior cuando corresponda.
             playerAliases.set(`${history.originDiv}|${history.originTeamId}|${normal(history.name)}`,key);
+        }
+        // Solo completar déficit comprobable desde incidencias históricas. No duplicar
+        // datos que ya aparezcan en plantilla o historial de traspasos.
+        const eventNames = new Map();
+        for (const div of [1,2,3]) {
+            const d=appData[div];
+            if (!d) continue;
+            const teamById=new Map((d.teams||[]).map(t=>[String(t.id),t]));
+            for (const match of (d.matches||[])) for (const ev of (Array.isArray(match.events)?match.events:[])) {
+                const name=normal(ev?.playerName),team=teamById.get(String(ev?.teamId));
+                if (!name || !team) continue;
+                const key = playerAliases.get(`${div}|${team.id}|${name}`)
+                    || currentIdentityByDiscord.get(verifiedAliases.get(name))
+                    || `nombre:${name}`;
+                const stage=stageFor(div,team.id,key);
+                for (const f of ['goals','assists','saves']) stage.recorded[f]+=premiosNum(ev[f]);
+                if (!eventNames.has(key)) eventNames.set(key,{name:ev.playerName,team});
+            }
+        }
+        for (const [stageKey,stage] of creditedLeagueStages) {
+            if (stage.recorded.goals===0 && stage.recorded.assists===0 && stage.recorded.saves===0) continue;
+            const parts=stageKey.split('|');
+            const div=Number(parts[0]),key=parts.slice(2).join('|');
+            const source=eventNames.get(key);
+            if (!source) continue;
+            const obj=ensurePlayer(key,source.name,source.team);
+            const deficit={};
+            for(const f of ['goals','assists','saves']) {
+                deficit[f]=Math.max(0,stage.recorded[f]-stage.credited[f]);
+                obj[f]+=deficit[f];
+            }
+            if (div===1 || div===2) {
+                const weight=div===1?12:10;
+                obj.botaGoles+=deficit.goals;
+                obj.plataAsistencias+=deficit.assists;
+                obj.botaPuntos+=deficit.goals*weight;
+                obj.plataPuntos+=deficit.assists*weight;
+                obj.guanteAtajadas+=deficit.saves;
+                obj.guantePuntos+=deficit.saves*weight;
+            }
         }
         // Los totales de roster son las estadísticas de liga. Eventos de torneo se suman una sola vez.
         for (const tournament of ['supercup','europaleague']) {
